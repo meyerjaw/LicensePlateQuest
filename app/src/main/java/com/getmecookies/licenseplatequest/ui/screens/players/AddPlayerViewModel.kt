@@ -19,7 +19,7 @@ import java.util.UUID
  */
 /**
  * A typed player-name validation failure. The screen resolves this to a localized string so no
- * user-facing text lives in the ViewModel. A duplicate name is a hint, not an error.
+ * user-facing text lives in the ViewModel. A duplicate name is a question, not an error.
  */
 enum class PlayerNameError { BLANK }
 
@@ -29,13 +29,11 @@ data class AddPlayerUiState(
     val saving: Boolean = false,
     /** Chosen color token; defaults to the first palette color not already used (note #19). */
     val colorToken: String? = null,
-    /** Current players, for the duplicate-name hint. */
+    /** Current players, for the duplicate-name check. */
     val roster: List<Player> = emptyList(),
-) {
-    /** The existing name this one duplicates, if any. Hidden while saving so it can't match itself. */
-    val duplicateName: String?
-        get() = if (saving) null else duplicatePlayerName(name, roster)
-}
+    /** Set while asking whether to add a duplicate: the existing player's name. */
+    val confirmDuplicateOf: String? = null,
+)
 
 /**
  * ViewModel for [AddPlayerScreen]. Owns name entry, validation, and the save call, then
@@ -76,7 +74,16 @@ class AddPlayerViewModel(
         _uiState.update { it.copy(colorToken = token) }
     }
 
-    fun onSave() {
+    /** Save, asking first if the name is already taken. */
+    fun onSave() = save(allowDuplicate = false)
+
+    fun onAddDuplicateAnyway() = save(allowDuplicate = true)
+
+    fun onCancelDuplicate() {
+        _uiState.update { it.copy(confirmDuplicateOf = null) }
+    }
+
+    private fun save(allowDuplicate: Boolean) {
         val current = _uiState.value
         if (current.saving) return
         val name = current.name.trim()
@@ -84,7 +91,12 @@ class AddPlayerViewModel(
             _uiState.update { it.copy(error = PlayerNameError.BLANK) }
             return
         }
-        _uiState.update { it.copy(saving = true, error = null) }
+        val duplicateOf = duplicatePlayerName(name, current.roster)
+        if (duplicateOf != null && !allowDuplicate) {
+            _uiState.update { it.copy(confirmDuplicateOf = duplicateOf) }
+            return
+        }
+        _uiState.update { it.copy(saving = true, error = null, confirmDuplicateOf = null) }
         viewModelScope.launch {
             val id = playerRepository.addPlayer(name, current.colorToken)
             _savedPlayerId.value = id

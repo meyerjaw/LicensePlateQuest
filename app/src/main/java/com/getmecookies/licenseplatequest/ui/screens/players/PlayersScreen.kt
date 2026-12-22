@@ -50,7 +50,7 @@ import com.getmecookies.licenseplatequest.domain.model.Player
 import com.getmecookies.licenseplatequest.domain.model.PlayerListItem
 import com.getmecookies.licenseplatequest.ui.AppViewModelProvider
 import com.getmecookies.licenseplatequest.ui.PlayerColors
-import com.getmecookies.licenseplatequest.ui.components.DuplicateNameHint
+import com.getmecookies.licenseplatequest.ui.components.DuplicateNameDialog
 import com.getmecookies.licenseplatequest.ui.components.EmptyState
 import com.getmecookies.licenseplatequest.ui.components.PlayerColorPicker
 import com.getmecookies.licenseplatequest.ui.components.SwipeToDeleteRow
@@ -111,16 +111,25 @@ fun PlayersScreen(
     when (val dialog = uiState.dialog) {
         PlayerDialog.None -> Unit
 
-        is PlayerDialog.Edit -> EditPlayerDialog(
-            name = dialog.name,
-            colorToken = dialog.colorToken,
-            error = dialog.error,
-            duplicateName = uiState.duplicateName,
-            onNameChange = viewModel::onDialogNameChange,
-            onColorChange = viewModel::onDialogColorSelected,
-            onConfirm = viewModel::onConfirmEdit,
-            onDismiss = viewModel::onDismissDialog,
-        )
+        is PlayerDialog.Edit -> {
+            EditPlayerDialog(
+                name = dialog.name,
+                colorToken = dialog.colorToken,
+                error = dialog.error,
+                onNameChange = viewModel::onDialogNameChange,
+                onColorChange = viewModel::onDialogColorSelected,
+                onConfirm = viewModel::onConfirmEdit,
+                onDismiss = viewModel::onDismissDialog,
+            )
+            // On top of the edit dialog, so Cancel returns to it.
+            dialog.confirmDuplicateOf?.let { existing ->
+                DuplicateNameDialog(
+                    existingName = existing,
+                    onAddAnyway = viewModel::onSaveDuplicateAnyway,
+                    onCancel = viewModel::onCancelDuplicate,
+                )
+            }
+        }
     }
 }
 
@@ -226,7 +235,6 @@ private fun EditPlayerDialog(
     name: String,
     colorToken: String?,
     error: PlayerNameError?,
-    duplicateName: String?,
     onNameChange: (String) -> Unit,
     onColorChange: (String) -> Unit,
     onConfirm: () -> Unit,
@@ -247,8 +255,7 @@ private fun EditPlayerDialog(
                     singleLine = true,
                     label = { Text(stringResource(R.string.players_name_label)) },
                     isError = errorText != null,
-                    supportingText = errorText?.let { { Text(it) } }
-                        ?: duplicateName?.let { { DuplicateNameHint(it) } },
+                    supportingText = errorText?.let { { Text(it) } },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 )
                 Text(

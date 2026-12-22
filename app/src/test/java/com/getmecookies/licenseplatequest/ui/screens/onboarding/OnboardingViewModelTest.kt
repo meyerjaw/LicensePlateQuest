@@ -100,22 +100,28 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun duplicatePlayerName_showsHint_butIsStillAdded() {
+    fun duplicatePlayerName_isAddedOnlyAfterConfirming() {
         val vm = viewModel()
         vm.onPlayerNameDraft("Sam")
         vm.addPlayer()
         awaitUntil { vm.uiState.value.players.size == 1 && vm.uiState.value.roster.size == 1 }
 
         vm.onPlayerNameDraft("sam")
-        assertEquals("Sam", vm.uiState.value.duplicatePlayerDraft)
+        vm.addPlayer()
+        assertEquals("Sam", vm.uiState.value.confirmDuplicateOf)
+        vm.cancelDuplicate()
+        assertNull(vm.uiState.value.confirmDuplicateOf)
+        assertEquals("sam", vm.uiState.value.playerNameDraft)
+        assertEquals(1, vm.uiState.value.players.size)
 
         vm.addPlayer()
+        vm.addDuplicateAnyway()
         awaitUntil { vm.uiState.value.players.size == 2 }
-        assertNull(vm.uiState.value.duplicatePlayerDraft)
+        assertNull(vm.uiState.value.confirmDuplicateOf)
     }
 
     @Test
-    fun duplicateHint_coversPlayersFromBeforeTheWizardWasRestarted() {
+    fun duplicateCheck_coversPlayersFromBeforeTheWizardWasRestarted() {
         runBlocking { players.addPlayer("Sam") }
         val vm = viewModel()
         awaitUntil { vm.uiState.value.roster.size == 1 }
@@ -128,7 +134,8 @@ class OnboardingViewModelTest {
         awaitUntil { vm.uiState.value.playerNameDraft.isEmpty() } // the restart reset the wizard
 
         vm.onPlayerNameDraft("Sam")
-        assertEquals("Sam", vm.uiState.value.duplicatePlayerDraft)
+        vm.addPlayer()
+        assertEquals("Sam", vm.uiState.value.confirmDuplicateOf)
     }
 
     @Test

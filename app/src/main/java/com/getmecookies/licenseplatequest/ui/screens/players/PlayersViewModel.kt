@@ -83,11 +83,29 @@ class PlayersViewModel(
 
     // --- Confirm actions ---------------------------------------------------
 
-    fun onConfirmEdit() {
+    /** Save the edit, asking first if the name was changed to one already taken. */
+    fun onConfirmEdit() = saveEdit(allowDuplicate = false)
+
+    fun onSaveDuplicateAnyway() = saveEdit(allowDuplicate = true)
+
+    /** Back to the edit dialog with everything the user typed intact. */
+    fun onCancelDuplicate() {
+        _uiState.update { state ->
+            val edit = state.dialog as? PlayerDialog.Edit ?: return@update state
+            state.copy(dialog = edit.copy(confirmDuplicateOf = null))
+        }
+    }
+
+    private fun saveEdit(allowDuplicate: Boolean) {
         val dialog = _uiState.value.dialog as? PlayerDialog.Edit ?: return
         val error = validate(dialog.name)
         if (error != null) {
             _uiState.update { it.copy(dialog = dialog.copy(error = error)) }
+            return
+        }
+        val duplicateOf = _uiState.value.newDuplicateOf(dialog)
+        if (duplicateOf != null && !allowDuplicate) {
+            _uiState.update { it.copy(dialog = dialog.copy(confirmDuplicateOf = duplicateOf)) }
             return
         }
         val trimmed = dialog.name.trim()

@@ -20,7 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
-/** Name entry on Add Player: duplicates get a hint but still save; blanks are refused. */
+/** Name entry on Add Player: duplicates are confirmed first; blanks are refused. */
 @RunWith(RobolectricTestRunner::class)
 class AddPlayerViewModelTest {
 
@@ -43,44 +43,42 @@ class AddPlayerViewModelTest {
     fun tearDown() = db.close()
 
     @Test
-    fun duplicateName_showsHintWhileTyping_andClearsWhenItNoLongerMatches() {
-        runBlocking { players.addPlayer("Sam") }
-        val vm = AddPlayerViewModel(players)
-        awaitUntil { vm.uiState.value.roster.isNotEmpty() }
-
+    fun duplicateName_asksBeforeSaving_andCancelKeepsTheDraft() {
+        val vm = viewModelWithRoster("Sam")
         vm.onNameChange("sam ")
-        assertEquals("Sam", vm.uiState.value.duplicateName)
-        assertNull(vm.uiState.value.error)
 
-        vm.onNameChange("sam b")
-        assertNull(vm.uiState.value.duplicateName)
+        vm.onSave()
+        assertEquals("Sam", vm.uiState.value.confirmDuplicateOf)
+
+        vm.onCancelDuplicate()
+        assertNull(vm.uiState.value.confirmDuplicateOf)
+        assertEquals("sam ", vm.uiState.value.name)
+        assertEquals(listOf("Sam"), roster().map { it.name })
     }
 
     @Test
-    fun duplicateName_savesInOneTap_andTheHintDoesNotMatchTheNewPlayer() {
-        runBlocking { players.addPlayer("Sam") }
-        val vm = AddPlayerViewModel(players)
+    fun duplicateName_addAnyway_saves() {
+        val vm = viewModelWithRoster("Sam")
+        vm.onNameChange("Sam")
+        vm.onSave()
+
+        vm.onAddDuplicateAnyway()
+
+        awaitUntil { vm.savedPlayerId.value != null }
+        assertNull(vm.uiState.value.confirmDuplicateOf)
+        assertEquals(listOf("Sam", "Sam"), roster().map { it.name })
+    }
+
+    @Test
+    fun deletedPlayersName_savesWithoutAsking() {
+        runBlocking { players.deletePlayer(players.addPlayer("Sam")) }
+        val vm = viewModelWithRoster("Alex")
         vm.onNameChange("Sam")
 
         vm.onSave()
 
+        assertNull(vm.uiState.value.confirmDuplicateOf)
         awaitUntil { vm.savedPlayerId.value != null }
-        assertEquals(listOf("Sam", "Sam"), roster().map { it.name })
-        assertNull(vm.uiState.value.duplicateName)
-    }
-
-    @Test
-    fun deletedPlayersName_showsNoHint() {
-        runBlocking {
-            players.deletePlayer(players.addPlayer("Sam"))
-            players.addPlayer("Alex")
-        }
-        val vm = AddPlayerViewModel(players)
-        awaitUntil { vm.uiState.value.roster.isNotEmpty() }
-
-        vm.onNameChange("Sam")
-
-        assertNull(vm.uiState.value.duplicateName)
     }
 
     @Test
@@ -92,6 +90,13 @@ class AddPlayerViewModelTest {
 
         assertEquals(PlayerNameError.BLANK, vm.uiState.value.error)
         assertTrue(roster().isEmpty())
+    }
+
+    private fun viewModelWithRoster(name: String): AddPlayerViewModel {
+        runBlocking { players.addPlayer(name) }
+        val vm = AddPlayerViewModel(players)
+        awaitUntil { vm.uiState.value.roster.isNotEmpty() }
+        return vm
     }
 
     private fun roster() = runBlocking { players.observePlayers().first() }

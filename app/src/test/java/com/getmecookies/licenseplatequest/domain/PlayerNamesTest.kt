@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import java.util.UUID
 
-/** The duplicate-name rule behind the hint on the player screens (SPEC §10). */
+/** The duplicate-name rule behind the "Add anyway" question (SPEC §10). */
 class PlayerNamesTest {
 
     private val sam = Player(UUID.randomUUID(), "Sam")

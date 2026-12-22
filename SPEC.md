@@ -278,9 +278,9 @@ New Trip, Manage Trip, Settings, and Onboarding.
 
 - The global roster. Each row shows the player's color, name, number of trips, and last played date.
 - "+" opens Add Player. Tapping a row edits the name and color.
-- **Duplicate names** are allowed. While the typed name matches another current player, a hint under the
-  field asks "Are you sure you wish to add a duplicate name?"; saving works as usual. Add Player, the
-  edit dialog, and onboarding all do this.
+- **Duplicate names** are allowed. Saving a name another current player already has opens a pop-up with **Add
+  anyway** and **Cancel**, which keeps the typed name. Add Player, the edit dialog, and onboarding all do
+  this. Editing asks only if the name was changed.
 - Colors come from a fixed palette. A player with no chosen color gets a stable default.
 - Swipe to delete, with an in-place **Undo** for 3 seconds and no confirmation dialog. Past trips keep
   the player's name and credits.
@@ -543,11 +543,11 @@ that passes it, then cleanup. `TESTING.md` has the layers, patterns, and command
 - New Trip and Manage Trip require a name, at least two stops that each have a city and state, a start
   date, and at least one player. Any end date must be on or after the start date.
 - A player name can't be blank. One that matches another current player, ignoring case and surrounding
-  spaces, shows a hint but can be saved (§6 Players).
+  spaces, can be saved after confirming (§6 Players).
 
 **Confirmations**
-- Asked before: unmarking a state, ending a trip, deleting a trip by long-press, and discarding unsaved
-  changes to a trip or to player credit.
+- Asked before: unmarking a state, ending a trip, deleting a trip by long-press, saving a duplicate
+  player name, and discarding unsaved changes to a trip or to player credit.
 - Not asked before: marking a state, or deleting by swipe (which has a 3-second undo instead).
 
 **Edge cases**

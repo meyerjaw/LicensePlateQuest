@@ -4,9 +4,9 @@ What changed in each version of the app and its spec, newest first. This is hist
 the app **as it was at that version** and may since have been superseded. For current behavior, read
 `SPEC.md`.
 
-- **v1.29 (2026-12-22)** — Duplicate player names are allowed, with a hint (`specs/001-duplicate-player-names.md`):
+- **v1.29 (2026-12-22)** — Duplicate player names are allowed after confirming (`specs/001-duplicate-player-names.md`):
   - Add Player and the edit dialog used to refuse a name already in use, while onboarding accepted it
-    silently. All three now show a hint while typing and let the user save.
+    silently. All three now ask first, with **Add anyway** and **Cancel**.
   - Players who already share a name can now be edited without renaming one of them.
   - The rule is `duplicatePlayerName` in `domain/`; the `nameExists` query was removed. No schema change.
 - **v1.28 (2026-12-22)** — Fix: an old reminder could deactivate the current trip:

@@ -15,11 +15,11 @@ data class PlayersUiState(
     val loading: Boolean = true,
     val dialog: PlayerDialog = PlayerDialog.None,
 ) {
-    /** The other player's name that the edited name duplicates, if any. Shown as a hint. */
-    val duplicateName: String?
-        get() = (dialog as? PlayerDialog.Edit)?.let { edit ->
-            duplicatePlayerName(edit.name, players.map { it.player }, excludeId = edit.player.id)
-        }
+    /** The other player's name that [edit] newly duplicates. Null if the name wasn't changed. */
+    fun newDuplicateOf(edit: PlayerDialog.Edit): String? {
+        if (edit.name.trim().equals(edit.player.name.trim(), ignoreCase = true)) return null
+        return duplicatePlayerName(edit.name, players.map { it.player }, excludeId = edit.player.id)
+    }
 }
 
 /** Mutually-exclusive dialog states for the Players roster screen. */
@@ -32,5 +32,7 @@ sealed interface PlayerDialog {
         val name: String,
         val colorToken: String?,
         val error: PlayerNameError? = null,
+        /** Set while asking whether to use a duplicate name: the other player's name. */
+        val confirmDuplicateOf: String? = null,
     ) : PlayerDialog
 }

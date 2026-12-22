@@ -32,7 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.getmecookies.licenseplatequest.R
 import com.getmecookies.licenseplatequest.ui.AppViewModelProvider
-import com.getmecookies.licenseplatequest.ui.components.DuplicateNameHint
+import com.getmecookies.licenseplatequest.ui.components.DuplicateNameDialog
 import com.getmecookies.licenseplatequest.ui.components.PlayerColorPicker
 import java.util.UUID
 
@@ -61,6 +61,14 @@ fun AddPlayerScreen(
     // Navigate back (reporting the new id) once the save completes.
     LaunchedEffect(savedPlayerId) {
         savedPlayerId?.let { onDone(it) }
+    }
+
+    uiState.confirmDuplicateOf?.let { existing ->
+        DuplicateNameDialog(
+            existingName = existing,
+            onAddAnyway = viewModel::onAddDuplicateAnyway,
+            onCancel = viewModel::onCancelDuplicate,
+        )
     }
 
     // Focus the name field as soon as the screen opens.
@@ -96,8 +104,7 @@ fun AddPlayerScreen(
                 label = { Text(stringResource(R.string.add_player_name_label)) },
                 singleLine = true,
                 isError = errorText != null,
-                supportingText = errorText?.let { { Text(it) } }
-                    ?: uiState.duplicateName?.let { { DuplicateNameHint(it) } },
+                supportingText = errorText?.let { { Text(it) } },
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
                     imeAction = ImeAction.Done,

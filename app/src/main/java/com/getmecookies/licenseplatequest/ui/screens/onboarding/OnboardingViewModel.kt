@@ -44,8 +44,10 @@ data class OnboardingUiState(
     val playerNameDraft: String = "",
     val playerColorDraft: String? = null,
     val savingPlayer: Boolean = false,
-    /** Every current player, including any from before the wizard, for the duplicate-name hint. */
+    /** Every current player, including any from before the wizard, for the duplicate-name check. */
     val roster: List<Player> = emptyList(),
+    /** Set while asking whether to add a duplicate: the existing player's name. */
+    val confirmDuplicateOf: String? = null,
     // Trip step.
     val tripName: String = "",
     val tripNameEdited: Boolean = false,
@@ -59,10 +61,6 @@ data class OnboardingUiState(
 ) {
     val homeValid: Boolean get() = homeRegionId != null && homeCity.isNotBlank()
     val playerDraftValid: Boolean get() = playerNameDraft.isNotBlank()
-
-    /** The existing name the draft duplicates, if any. Hidden while saving so it can't match itself. */
-    val duplicatePlayerDraft: String?
-        get() = if (savingPlayer) null else duplicatePlayerName(playerNameDraft, roster)
     val tripValid: Boolean
         get() = tripName.isNotBlank() && originRegionId != null && originCity.isNotBlank() &&
                 destRegionId != null && destCity.isNotBlank()
@@ -98,7 +96,7 @@ class OnboardingViewModel(
                 _uiState.update { it.copy(regionOptions = options) }
             }
         }
-        // The full roster, so a duplicate name can be pointed out.
+        // The full roster, so adding a duplicate name can be confirmed.
         viewModelScope.launch {
             playerRepository.observePlayers().collect { players ->
                 _uiState.update { it.copy(roster = players) }
@@ -183,14 +181,26 @@ class OnboardingViewModel(
     fun onPlayerNameDraft(name: String) = _uiState.update { it.copy(playerNameDraft = name) }
     fun onPlayerColorDraft(token: String) = _uiState.update { it.copy(playerColorDraft = token) }
 
-    fun addPlayer() {
+    /** Add the drafted player, asking first if the name is already taken. */
+    fun addPlayer() = addPlayer(allowDuplicate = false)
+
+    fun addDuplicateAnyway() = addPlayer(allowDuplicate = true)
+
+    fun cancelDuplicate() = _uiState.update { it.copy(confirmDuplicateOf = null) }
+
+    private fun addPlayer(allowDuplicate: Boolean) {
         val state = _uiState.value
         val name = state.playerNameDraft.trim()
         if (name.isEmpty() || state.savingPlayer) return
+        val duplicateOf = duplicatePlayerName(name, state.roster)
+        if (duplicateOf != null && !allowDuplicate) {
+            _uiState.update { it.copy(confirmDuplicateOf = duplicateOf) }
+            return
+        }
         // Fall back to the first unused swatch so every player gets a distinct color by default.
         val color = state.playerColorDraft
             ?: PlayerColors.firstUnusedToken(state.players.map { it.colorToken })
-        _uiState.update { it.copy(savingPlayer = true) }
+        _uiState.update { it.copy(savingPlayer = true, confirmDuplicateOf = null) }
         viewModelScope.launch {
             val id = playerRepository.addPlayer(name, color)
             _uiState.update {

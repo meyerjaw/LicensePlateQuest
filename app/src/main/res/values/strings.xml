@@ -355,7 +355,9 @@
 
     <!-- Shared player-name validation -->
     <string name="player_name_blank">Name can\'t be empty</string>
-    <string name="player_name_duplicate">You already have a player named “%1$s”. Are you sure you wish to add a duplicate name?</string>
+    <string name="player_duplicate_title">Duplicate name</string>
+    <string name="player_duplicate_message">You already have a player named “%1$s”. Are you sure you wish to add a duplicate name?</string>
+    <string name="player_duplicate_add_anyway">Add anyway</string>
 
     <!-- Celebration -->
     <string name="celebration_all_fifty">All 50!</string>

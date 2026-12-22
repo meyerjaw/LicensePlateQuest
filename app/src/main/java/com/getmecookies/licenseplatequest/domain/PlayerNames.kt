@@ -7,7 +7,7 @@ import java.util.UUID
  * The name of a player in [roster] that [name] duplicates, or null if there isn't one. Ignores case
  * and surrounding spaces. [excludeId] is the player being edited, whose own name doesn't count.
  *
- * Duplicates are allowed (SPEC §10); screens use this to show a hint, never to block saving.
+ * Duplicates are allowed (SPEC §10); screens use this to ask before saving.
  */
 fun duplicatePlayerName(name: String, roster: List<Player>, excludeId: UUID? = null): String? {
     val typed = name.trim()

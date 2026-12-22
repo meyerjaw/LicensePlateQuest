@@ -20,7 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
-/** The roster edit dialog: duplicates get a hint but still save; blanks are refused. */
+/** The roster edit dialog: new duplicates are confirmed first; blanks are refused. */
 @RunWith(RobolectricTestRunner::class)
 class PlayersViewModelTest {
 
@@ -43,21 +43,26 @@ class PlayersViewModelTest {
     fun tearDown() = db.close()
 
     @Test
-    fun edit_hintsForAnotherPlayersName_butNotItsOwn() {
+    fun edit_toAnotherPlayersName_asksBeforeSaving_andCancelKeepsTheEdit() {
         val vm = viewModelEditing("Alex", others = listOf("Sam"))
-        assertNull(vm.uiState.value.duplicateName)
-
         vm.onDialogNameChange("SAM")
 
-        assertEquals("Sam", vm.uiState.value.duplicateName)
+        vm.onConfirmEdit()
+        assertEquals("Sam", editDialog(vm).confirmDuplicateOf)
+
+        vm.onCancelDuplicate()
+        assertNull(editDialog(vm).confirmDuplicateOf)
+        assertEquals("SAM", editDialog(vm).name)
+        assertEquals(listOf("Alex", "Sam"), roster().map { it.name })
     }
 
     @Test
-    fun edit_savesADuplicateName() {
+    fun edit_toAnotherPlayersName_addAnyway_saves() {
         val vm = viewModelEditing("Alex", others = listOf("Sam"))
         vm.onDialogNameChange("Sam")
-
         vm.onConfirmEdit()
+
+        vm.onSaveDuplicateAnyway()
 
         awaitUntil { vm.uiState.value.dialog == PlayerDialog.None }
         assertEquals(listOf("Sam", "Sam"), roster().map { it.name })
@@ -65,10 +70,9 @@ class PlayersViewModelTest {
 
     /** Duplicates made in onboarding used to be impossible to edit until one was renamed. */
     @Test
-    fun edit_canChangeOnlyTheColor_whenTheNameIsAlreadyDuplicated() {
+    fun edit_colorOnly_doesNotAsk_whenTheNameIsAlreadyDuplicated() {
         val vm = viewModelEditing("Sam", others = listOf("Sam"))
-        val id = (vm.uiState.value.dialog as PlayerDialog.Edit).player.id
-        assertEquals("Sam", vm.uiState.value.duplicateName)
+        val id = editDialog(vm).player.id
         vm.onDialogColorSelected("teal")
 
         vm.onConfirmEdit()
@@ -84,9 +88,11 @@ class PlayersViewModelTest {
 
         vm.onConfirmEdit()
 
-        assertEquals(PlayerNameError.BLANK, (vm.uiState.value.dialog as PlayerDialog.Edit).error)
+        assertEquals(PlayerNameError.BLANK, editDialog(vm).error)
         assertEquals(listOf("Alex"), roster().map { it.name })
     }
+
+    private fun editDialog(vm: PlayersViewModel) = vm.uiState.value.dialog as PlayerDialog.Edit
 
     /** A ViewModel with the edit dialog open on a new player called [name]. */
     private fun viewModelEditing(name: String, others: List<String>): PlayersViewModel {
