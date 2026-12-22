@@ -134,6 +134,19 @@ class TripRepositoryTest {
         assertEquals(TripStatus.COMPLETED, repo.getTrip(a)!!.status)
     }
 
+    /** Tapping an old reminder asks for a trip that may have ended since. */
+    @Test
+    fun setActiveTrip_onCompletedTrip_leavesTheCurrentTripActive() = runBlocking {
+        val ended = newTrip("Ended")
+        repo.endTrip(ended)
+        val current = newTrip("Current")
+
+        repo.setActiveTrip(ended)
+
+        assertEquals(TripStatus.ACTIVE, repo.getTrip(current)!!.status)
+        assertEquals(TripStatus.COMPLETED, repo.getTrip(ended)!!.status)
+    }
+
     @Test
     fun addAndRemovePlayer_updatesTripRoster_withoutDuplicates() = runBlocking {
         val p1 = players.addPlayer("Alice")

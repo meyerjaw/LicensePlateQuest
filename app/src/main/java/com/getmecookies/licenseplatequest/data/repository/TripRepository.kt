@@ -180,21 +180,17 @@ class TripRepository(
 
     /**
      * Make [tripId] the active trip (SPEC: selecting a trip activates it). Demotes any other
-     * active trip to IN_PROGRESS in the same transaction. A COMPLETED trip stays completed.
+     * active trip to IN_PROGRESS in the same transaction. A COMPLETED trip can't be reactivated, so
+     * asking for one (e.g. from an old reminder) changes nothing and the current trip stays active.
      */
     suspend fun setActiveTrip(tripId: UUID) = database.withTransaction {
         val target = tripDao.getById(tripId) ?: return@withTransaction
-        if (target.status == TripStatus.ACTIVE) return@withTransaction
+        if (target.status != TripStatus.IN_PROGRESS) return@withTransaction
         val now = Instant.now()
         tripDao.getByStatus(TripStatus.ACTIVE)?.let { current ->
-            if (current.id != tripId) {
-                tripDao.update(current.copy(status = TripStatus.IN_PROGRESS, updatedAt = now))
-            }
+            tripDao.update(current.copy(status = TripStatus.IN_PROGRESS, updatedAt = now))
         }
-        // Don't resurrect a completed trip into active; only in-progress trips re-activate.
-        if (target.status == TripStatus.IN_PROGRESS) {
-            tripDao.update(target.copy(status = TripStatus.ACTIVE, updatedAt = now))
-        }
+        tripDao.update(target.copy(status = TripStatus.ACTIVE, updatedAt = now))
     }
 
     /** Delete a trip and (via FK cascade) its players links, game instances, and spottings. */

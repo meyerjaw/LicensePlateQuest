@@ -2,7 +2,7 @@
 
 **Project:** License Plate Quest (launcher label "LP Quest")
 **Platform:** Android (native, Kotlin + Jetpack Compose)
-**Document version:** 1.27
+**Document version:** 1.28
 **Status:** MVP shipped; in active post-MVP iteration, not yet released on the Play Store
 
 This document describes how the app behaves **now**. Change it in the same commit as the behavior it
@@ -351,6 +351,7 @@ the system share sheet. The recap line and journey are not in the image.
   after the end date.
 - Tapping the notification makes the trip active and opens it. Buttons: **End trip** ends it directly,
   **Remind later** repeats it in two days, and **Extend** opens Manage Trip.
+- If the trip has already ended, tapping the notification opens the app and leaves the active trip alone.
 - Moving the end date reschedules reminders; ending or deleting the trip cancels them. The Settings
   toggle is checked when a reminder is due.
 - Permission is requested the first time the user picks an end date, after an in-app explanation. "Not
@@ -578,7 +579,5 @@ one when it is fixed.
 - **Analytics events missing.** These are in the `ANALYTICS.md` catalog but never sent: `tap_trip_row`,
   `tap_state`, `tap_overflow_menu`, `tap_end_trip`, `tap_achievement`, `trip_completed`, `fifty_reached`.
 - **Duplicate player names are possible** through the onboarding wizard, which skips the §10 check.
-- **An old reminder can deactivate the current trip.** Tapping a reminder for a trip that has since ended
-  moves the active trip to In Progress and activates nothing.
 - **Some text is hard-coded** rather than in `strings.xml`, including the widget and the "Press back
   again to exit" toast.
