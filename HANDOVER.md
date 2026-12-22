@@ -9,7 +9,9 @@ How to move this project to a new computer and pick up where you left off (inclu
 **License Plate Quest** (drawer name "LP Quest") is a native **Android** app — a family road-trip game for spotting US license plates across all 50 states. Built offline-first, single-device, no backend.
 
 - **Canonical source of truth:** the Git repository (everything you need is in it).
-- **Full product spec & change history:** `SPEC.md`
+- **Working rules (start here):** `CLAUDE.md`
+- **Product spec (current behavior):** `SPEC.md`
+- **Change history:** `CHANGELOG.md`
 - **Future ideas / not-yet-done work:** `BACKLOG.md`
 - **Analytics design, event catalog & provider setup:** `ANALYTICS.md`
 - **This file:** `HANDOVER.md`
@@ -106,11 +108,13 @@ The app was built collaboratively using **Claude Cowork** (Claude desktop). To k
 3. Start a new session and point it at the repo.
 
 **Important:** Cowork's local working memory/notes from the old machine do **not** transfer automatically. That's by design here — the durable context lives in the repo:
-- `SPEC.md` — the complete spec **and** a dated change log (v1.0 → v1.23) describing every feature and decision.
+- `CLAUDE.md` — which document to trust, the workflow, and the project rules.
+- `SPEC.md` — how the app behaves now, including known gaps (§11).
+- `CHANGELOG.md` — a dated history of every feature and decision.
 - `BACKLOG.md` — what's intentionally not done yet.
 - `HANDOVER.md` — this file.
 
-A fresh Cowork session that reads those three files will have everything it needs to continue. (`SPEC.md` is at **v1.23** as of this writing; its change log runs v1.0 → v1.23.)
+A fresh session that reads those files will have everything it needs to continue.
 
 > **Working style:** new work is done **test-first (TDD)** — see `TESTING.md` for the test layers and the standing rule that every Room migration ships with a migration test.
 
@@ -140,7 +144,7 @@ app/schemas/                        – exported Room schemas (used by migration
 app/src/test/                       – JVM unit tests (Robolectric + in-memory Room)
 app/src/androidTest/                – instrumented tests (Compose UI + Room MigrationTestHelper)
 tools/fetch_flags.py                – flag downloader (already run; rarely needed)
-SPEC.md · BACKLOG.md · HANDOVER.md · TESTING.md · ANALYTICS.md  – docs
+CLAUDE.md · SPEC.md · CHANGELOG.md · BACKLOG.md · HANDOVER.md · TESTING.md · ANALYTICS.md  – docs
 ```
 
 ---
@@ -151,11 +155,11 @@ SPEC.md · BACKLOG.md · HANDOVER.md · TESTING.md · ANALYTICS.md  – docs
 - **Database is at v6** with explicit, sequential migrations and **no destructive fallback**; exported schemas (`2.json … 6.json`) live in `app/schemas/` and every migration has a `MigrationTestHelper` test. (Earlier addition: the `trip_stop` table for multi-leg trips.)
 - **Automated tests exist** and new work is TDD: JVM unit tests (Robolectric + in-memory Room) in `app/src/test/`, instrumented Compose UI + migration tests in `app/src/androidTest/`. See `TESTING.md`. Run unit tests from Android Studio or `./gradlew testDebugUnitTest`.
 - **Debug-only "Seed sample data"** lives in Settings → Developer (gated on `BuildConfig.DEBUG`, absent from release builds). One tap seeds a few players and a multi-stop trip with finds.
-- **Celebration sound is not implemented** (deferred — see `BACKLOG.md`); per-find feedback uses confetti + haptics.
+- **Celebration sound is implemented** (bundled in `res/raw`, played through `CelebrationSounds`) and follows the Settings toggle and the phone's ringer mode.
 - The DB column `plate_image_path` is **retained but unused** (state flags are derived from the state code) — left in place to avoid a Room migration. See `BACKLOG.md` for the eventual cleanup.
 - **Line-ending churn:** the working tree often shows the whole repo as "modified" due to CRLF/LF normalization; `git diff --ignore-all-space` reveals the real changes. Stage real files explicitly (or sort out `.gitattributes`/`core.autocrlf`) rather than a blanket `git add -A`.
 - **Intermittent dev data loss:** on a physical device, Android Studio sometimes does an uninstall→reinstall (e.g. signature mismatch) that wipes app data. This is the IDE/device, **not** a migration bug (migrations are additive and verified). The debug seed above exists to recover quickly.
-- App data (trips/players) lives only on the device; it does **not** transfer with the source. Moving the *project* to a new computer does not move any *gameplay data* off a phone. Users can move *their own* data between phones via **Settings → Backup → Export/Import** (a JSON file; SPEC v1.24). A planned **online backup / cloud sync** is still in `BACKLOG.md`.
+- App data (trips/players) lives only on the device; it does **not** transfer with the source. Moving the *project* to a new computer does not move any *gameplay data* off a phone. Users can move *their own* data between phones via **Settings → Backup → Export/Import** (a JSON file; see SPEC §6). A planned **online backup / cloud sync** is still in `BACKLOG.md`.
 
 ---
 
