@@ -2,7 +2,7 @@
 
 **Project:** License Plate Quest (launcher label "LP Quest")
 **Platform:** Android (native, Kotlin + Jetpack Compose)
-**Document version:** 1.28
+**Document version:** 1.29
 **Status:** MVP shipped; in active post-MVP iteration, not yet released on the Play Store
 
 This document describes how the app behaves **now**. Change it in the same commit as the behavior it
@@ -278,6 +278,9 @@ New Trip, Manage Trip, Settings, and Onboarding.
 
 - The global roster. Each row shows the player's color, name, number of trips, and last played date.
 - "+" opens Add Player. Tapping a row edits the name and color.
+- **Duplicate names** are allowed. Saving a name another current player already has opens a pop-up with **Add
+  anyway** and **Cancel**, which keeps the typed name. Add Player, the edit dialog, and onboarding all do
+  this. Editing asks only if the name was changed.
 - Colors come from a fixed palette. A player with no chosen color gets a stable default.
 - Swipe to delete, with an in-place **Undo** for 3 seconds and no confirmation dialog. Past trips keep
   the player's name and credits.
@@ -539,11 +542,12 @@ that passes it, then cleanup. `TESTING.md` has the layers, patterns, and command
 **Validation**
 - New Trip and Manage Trip require a name, at least two stops that each have a city and state, a start
   date, and at least one player. Any end date must be on or after the start date.
-- A player name can't be blank or match another current player, ignoring case.
+- A player name can't be blank. One that matches another current player, ignoring case and surrounding
+  spaces, can be saved after confirming (§6 Players).
 
 **Confirmations**
-- Asked before: unmarking a state, ending a trip, deleting a trip by long-press, and discarding unsaved
-  changes to a trip or to player credit.
+- Asked before: unmarking a state, ending a trip, deleting a trip by long-press, saving a duplicate
+  player name, and discarding unsaved changes to a trip or to player credit.
 - Not asked before: marking a state, or deleting by swipe (which has a 3-second undo instead).
 
 **Edge cases**
@@ -578,6 +582,5 @@ one when it is fixed.
   nothing.
 - **Analytics events missing.** These are in the `ANALYTICS.md` catalog but never sent: `tap_trip_row`,
   `tap_state`, `tap_overflow_menu`, `tap_end_trip`, `tap_achievement`, `trip_completed`, `fifty_reached`.
-- **Duplicate player names are possible** through the onboarding wizard, which skips the §10 check.
 - **Some text is hard-coded** rather than in `strings.xml`, including the widget and the "Press back
   again to exit" toast.

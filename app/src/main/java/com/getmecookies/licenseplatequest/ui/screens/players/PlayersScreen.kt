@@ -50,6 +50,7 @@ import com.getmecookies.licenseplatequest.domain.model.Player
 import com.getmecookies.licenseplatequest.domain.model.PlayerListItem
 import com.getmecookies.licenseplatequest.ui.AppViewModelProvider
 import com.getmecookies.licenseplatequest.ui.PlayerColors
+import com.getmecookies.licenseplatequest.ui.components.DuplicateNameDialog
 import com.getmecookies.licenseplatequest.ui.components.EmptyState
 import com.getmecookies.licenseplatequest.ui.components.PlayerColorPicker
 import com.getmecookies.licenseplatequest.ui.components.SwipeToDeleteRow
@@ -110,15 +111,25 @@ fun PlayersScreen(
     when (val dialog = uiState.dialog) {
         PlayerDialog.None -> Unit
 
-        is PlayerDialog.Edit -> EditPlayerDialog(
-            name = dialog.name,
-            colorToken = dialog.colorToken,
-            error = dialog.error,
-            onNameChange = viewModel::onDialogNameChange,
-            onColorChange = viewModel::onDialogColorSelected,
-            onConfirm = viewModel::onConfirmEdit,
-            onDismiss = viewModel::onDismissDialog,
-        )
+        is PlayerDialog.Edit -> {
+            EditPlayerDialog(
+                name = dialog.name,
+                colorToken = dialog.colorToken,
+                error = dialog.error,
+                onNameChange = viewModel::onDialogNameChange,
+                onColorChange = viewModel::onDialogColorSelected,
+                onConfirm = viewModel::onConfirmEdit,
+                onDismiss = viewModel::onDismissDialog,
+            )
+            // On top of the edit dialog, so Cancel returns to it.
+            dialog.confirmDuplicateOf?.let { existing ->
+                DuplicateNameDialog(
+                    existingName = existing,
+                    onAddAnyway = viewModel::onSaveDuplicateAnyway,
+                    onCancel = viewModel::onCancelDuplicate,
+                )
+            }
+        }
     }
 }
 
@@ -231,8 +242,6 @@ private fun EditPlayerDialog(
 ) {
     val errorText = when (error) {
         PlayerNameError.BLANK -> stringResource(R.string.player_name_blank)
-        PlayerNameError.DUPLICATE ->
-            stringResource(R.string.player_name_duplicate, name.trim())
         null -> null
     }
     AlertDialog(
