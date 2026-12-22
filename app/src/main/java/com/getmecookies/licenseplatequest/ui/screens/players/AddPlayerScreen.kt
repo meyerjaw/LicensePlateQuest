@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.getmecookies.licenseplatequest.R
 import com.getmecookies.licenseplatequest.ui.AppViewModelProvider
+import com.getmecookies.licenseplatequest.ui.components.DuplicateNameHint
 import com.getmecookies.licenseplatequest.ui.components.PlayerColorPicker
 import java.util.UUID
 
@@ -54,8 +55,6 @@ fun AddPlayerScreen(
 
     val errorText = when (uiState.error) {
         PlayerNameError.BLANK -> stringResource(R.string.player_name_blank)
-        PlayerNameError.DUPLICATE ->
-            stringResource(R.string.player_name_duplicate, uiState.name.trim())
         null -> null
     }
 
@@ -97,7 +96,8 @@ fun AddPlayerScreen(
                 label = { Text(stringResource(R.string.add_player_name_label)) },
                 singleLine = true,
                 isError = errorText != null,
-                supportingText = errorText?.let { { Text(it) } },
+                supportingText = errorText?.let { { Text(it) } }
+                    ?: uiState.duplicateName?.let { { DuplicateNameHint(it) } },
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
                     imeAction = ImeAction.Done,

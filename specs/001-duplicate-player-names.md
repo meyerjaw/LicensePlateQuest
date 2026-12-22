@@ -1,6 +1,6 @@
 # 001 — Warn about duplicate player names
 
-**Status:** Draft, awaiting approval
+**Status:** Approved and built 2026-12-22 (`SPEC.md` v1.29)
 **Changes:** `SPEC.md` §6 (Onboarding, Players), §10 (Validation), §11 (Known gaps)
 
 ## Problem
@@ -15,9 +15,12 @@ stored by player ID, so duplicates are safe. The only risk is confusing the two 
 ## Behavior
 
 Duplicate names are allowed everywhere. When the typed name matches another current player, a message
-appears under the name field: **"You already have a player named “Sam”. You can still use this name."**
+appears under the name field:
 
-It is a hint, not an error: normal supporting-text style, no extra tap, and saving works as usual.
+> You already have a player named “Sam”. Are you sure you wish to add a duplicate name?
+
+It is a hint, not an error: normal supporting-text style, no dialog or extra tap. Saving as usual
+is the "yes".
 
 ## In scope
 
@@ -50,6 +53,6 @@ No schema, migration, backup, or analytics change. The player table has no uniqu
 
 ## Test plan
 
-- **JVM:** ViewModel tests for criteria 1–7 on each screen that applies. The existing `nameExists` tests
-  cover case and self-exclusion.
+- **JVM:** ViewModel tests for criteria 1–7 on each screen that applies, and unit tests for the
+  shared matching rule in `domain/PlayerNames.kt`, which replaces the old `nameExists` query.
 - **Device:** check the hint's look and TalkBack on the three screens.

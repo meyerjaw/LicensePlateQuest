@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -18,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * Tests for the player roster repository (SPEC §6/§7): soft-delete preserves history, duplicate
- * names are case-insensitive, and the roster stays alphabetized.
+ * names are allowed, and the roster stays alphabetized.
  */
 @RunWith(RobolectricTestRunner::class)
 class PlayerRepositoryTest {
@@ -56,25 +55,10 @@ class PlayerRepositoryTest {
     }
 
     @Test
-    fun deletedPlayer_freesNameForReuse() = runBlocking {
-        val id = repo.addPlayer("Alice")
-        repo.deletePlayer(id)
-        assertFalse(repo.nameExists("Alice"))
-    }
-
-    @Test
-    fun nameExists_isCaseInsensitive() = runBlocking {
-        repo.addPlayer("Alice")
-        assertTrue(repo.nameExists("alice"))
-        assertTrue(repo.nameExists("ALICE"))
-        assertFalse(repo.nameExists("Bob"))
-    }
-
-    @Test
-    fun nameExists_excludeIdAllowsSelf() = runBlocking {
-        val id = repo.addPlayer("Alice")
-        assertFalse(repo.nameExists("Alice", excludeId = id))
-        assertTrue(repo.nameExists("Alice"))
+    fun addPlayer_allowsDuplicateNames() = runBlocking {
+        repo.addPlayer("Sam")
+        repo.addPlayer("Sam")
+        assertEquals(listOf("Sam", "Sam"), repo.observePlayers().first().map { it.name })
     }
 
     @Test

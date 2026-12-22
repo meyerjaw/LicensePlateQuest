@@ -3,6 +3,8 @@ package com.getmecookies.licenseplatequest.ui.screens.players
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.getmecookies.licenseplatequest.data.repository.PlayerRepository
+import com.getmecookies.licenseplatequest.domain.duplicatePlayerName
+import com.getmecookies.licenseplatequest.domain.model.Player
 import com.getmecookies.licenseplatequest.ui.PlayerColors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,10 +18,10 @@ import java.util.UUID
  * phases will add more fields here (e.g. avatar, color) without touching the list screen.
  */
 /**
- * A typed player-name validation failure. The screen resolves this to a localized string
- * (supplying the entered name for [DUPLICATE]) so no user-facing text lives in the ViewModel.
+ * A typed player-name validation failure. The screen resolves this to a localized string so no
+ * user-facing text lives in the ViewModel. A duplicate name is a hint, not an error.
  */
-enum class PlayerNameError { BLANK, DUPLICATE }
+enum class PlayerNameError { BLANK }
 
 data class AddPlayerUiState(
     val name: String = "",
@@ -27,7 +29,13 @@ data class AddPlayerUiState(
     val saving: Boolean = false,
     /** Chosen color token; defaults to the first palette color not already used (note #19). */
     val colorToken: String? = null,
-)
+    /** Current players, for the duplicate-name hint. */
+    val roster: List<Player> = emptyList(),
+) {
+    /** The existing name this one duplicates, if any. Hidden while saving so it can't match itself. */
+    val duplicateName: String?
+        get() = if (saving) null else duplicatePlayerName(name, roster)
+}
 
 /**
  * ViewModel for [AddPlayerScreen]. Owns name entry, validation, and the save call, then
@@ -50,6 +58,7 @@ class AddPlayerViewModel(
         // Default the color to the first one not already used, until the user picks their own.
         viewModelScope.launch {
             playerRepository.observePlayers().collect { players ->
+                _uiState.update { it.copy(roster = players) }
                 if (!colorPicked) {
                     val token = PlayerColors.firstUnusedToken(players.map { it.color })
                     _uiState.update { it.copy(colorToken = token) }
@@ -77,10 +86,6 @@ class AddPlayerViewModel(
         }
         _uiState.update { it.copy(saving = true, error = null) }
         viewModelScope.launch {
-            if (playerRepository.nameExists(name)) {
-                _uiState.update { it.copy(saving = false, error = PlayerNameError.DUPLICATE) }
-                return@launch
-            }
             val id = playerRepository.addPlayer(name, current.colorToken)
             _savedPlayerId.value = id
         }

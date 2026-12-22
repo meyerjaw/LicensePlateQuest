@@ -1,5 +1,6 @@
 package com.getmecookies.licenseplatequest.ui.screens.players
 
+import com.getmecookies.licenseplatequest.domain.duplicatePlayerName
 import com.getmecookies.licenseplatequest.domain.model.Player
 import com.getmecookies.licenseplatequest.domain.model.PlayerListItem
 
@@ -13,7 +14,13 @@ data class PlayersUiState(
     val players: List<PlayerListItem> = emptyList(),
     val loading: Boolean = true,
     val dialog: PlayerDialog = PlayerDialog.None,
-)
+) {
+    /** The other player's name that the edited name duplicates, if any. Shown as a hint. */
+    val duplicateName: String?
+        get() = (dialog as? PlayerDialog.Edit)?.let { edit ->
+            duplicatePlayerName(edit.name, players.map { it.player }, excludeId = edit.player.id)
+        }
+}
 
 /** Mutually-exclusive dialog states for the Players roster screen. */
 sealed interface PlayerDialog {

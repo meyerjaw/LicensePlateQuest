@@ -20,6 +20,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -96,6 +97,38 @@ class OnboardingViewModelTest {
         // A blank draft is ignored.
         vm.addPlayer()
         assertEquals(1, vm.uiState.value.players.size)
+    }
+
+    @Test
+    fun duplicatePlayerName_showsHint_butIsStillAdded() {
+        val vm = viewModel()
+        vm.onPlayerNameDraft("Sam")
+        vm.addPlayer()
+        awaitUntil { vm.uiState.value.players.size == 1 && vm.uiState.value.roster.size == 1 }
+
+        vm.onPlayerNameDraft("sam")
+        assertEquals("Sam", vm.uiState.value.duplicatePlayerDraft)
+
+        vm.addPlayer()
+        awaitUntil { vm.uiState.value.players.size == 2 }
+        assertNull(vm.uiState.value.duplicatePlayerDraft)
+    }
+
+    @Test
+    fun duplicateHint_coversPlayersFromBeforeTheWizardWasRestarted() {
+        runBlocking { players.addPlayer("Sam") }
+        val vm = viewModel()
+        awaitUntil { vm.uiState.value.roster.size == 1 }
+        vm.finish()
+        awaitUntil { uiPreferences.onboardingComplete.value }
+        shadowOf(Looper.getMainLooper()).idle()
+        vm.onPlayerNameDraft("left over")
+
+        uiPreferences.setOnboardingComplete(false)
+        awaitUntil { vm.uiState.value.playerNameDraft.isEmpty() } // the restart reset the wizard
+
+        vm.onPlayerNameDraft("Sam")
+        assertEquals("Sam", vm.uiState.value.duplicatePlayerDraft)
     }
 
     @Test

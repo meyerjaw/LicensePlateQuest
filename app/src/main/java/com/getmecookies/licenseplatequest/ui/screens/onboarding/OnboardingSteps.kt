@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.getmecookies.licenseplatequest.R
 import com.getmecookies.licenseplatequest.ui.PlayerColors
+import com.getmecookies.licenseplatequest.ui.components.DuplicateNameHint
 import com.getmecookies.licenseplatequest.ui.components.PlayerColorPicker
 import com.getmecookies.licenseplatequest.ui.components.RegionPickerField
 
@@ -159,6 +160,7 @@ fun PlayersStep(state: OnboardingUiState, viewModel: OnboardingViewModel) {
             onValueChange = viewModel::onPlayerNameDraft,
             label = { Text(stringResource(R.string.onb_player_name)) },
             singleLine = true,
+            supportingText = state.duplicatePlayerDraft?.let { { DuplicateNameHint(it) } },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             modifier = Modifier.fillMaxWidth(),
         )

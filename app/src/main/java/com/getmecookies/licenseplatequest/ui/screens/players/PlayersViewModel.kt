@@ -92,14 +92,6 @@ class PlayersViewModel(
         }
         val trimmed = dialog.name.trim()
         viewModelScope.launch {
-            // Reject a clash with another active player (renaming to its own name is fine).
-            if (playerRepository.nameExists(trimmed, excludeId = dialog.player.id)) {
-                _uiState.update {
-                    val d = it.dialog as? PlayerDialog.Edit ?: return@update it
-                    it.copy(dialog = d.copy(error = PlayerNameError.DUPLICATE))
-                }
-                return@launch
-            }
             playerRepository.renamePlayer(dialog.player.id, trimmed)
             playerRepository.setPlayerColor(dialog.player.id, dialog.colorToken)
             _uiState.update { it.copy(dialog = PlayerDialog.None) }

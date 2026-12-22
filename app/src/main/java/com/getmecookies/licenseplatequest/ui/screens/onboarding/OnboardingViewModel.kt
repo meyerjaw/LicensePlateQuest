@@ -9,6 +9,8 @@ import com.getmecookies.licenseplatequest.data.repository.TripRepository
 import com.getmecookies.licenseplatequest.domain.Analytics
 import com.getmecookies.licenseplatequest.domain.NoOpAnalytics
 import com.getmecookies.licenseplatequest.domain.UiPreferences
+import com.getmecookies.licenseplatequest.domain.duplicatePlayerName
+import com.getmecookies.licenseplatequest.domain.model.Player
 import com.getmecookies.licenseplatequest.domain.model.RegionOption
 import com.getmecookies.licenseplatequest.domain.model.TripStop
 import com.getmecookies.licenseplatequest.ui.PlayerColors
@@ -42,6 +44,8 @@ data class OnboardingUiState(
     val playerNameDraft: String = "",
     val playerColorDraft: String? = null,
     val savingPlayer: Boolean = false,
+    /** Every current player, including any from before the wizard, for the duplicate-name hint. */
+    val roster: List<Player> = emptyList(),
     // Trip step.
     val tripName: String = "",
     val tripNameEdited: Boolean = false,
@@ -55,6 +59,10 @@ data class OnboardingUiState(
 ) {
     val homeValid: Boolean get() = homeRegionId != null && homeCity.isNotBlank()
     val playerDraftValid: Boolean get() = playerNameDraft.isNotBlank()
+
+    /** The existing name the draft duplicates, if any. Hidden while saving so it can't match itself. */
+    val duplicatePlayerDraft: String?
+        get() = if (savingPlayer) null else duplicatePlayerName(playerNameDraft, roster)
     val tripValid: Boolean
         get() = tripName.isNotBlank() && originRegionId != null && originCity.isNotBlank() &&
                 destRegionId != null && destCity.isNotBlank()
@@ -90,6 +98,12 @@ class OnboardingViewModel(
                 _uiState.update { it.copy(regionOptions = options) }
             }
         }
+        // The full roster, so a duplicate name can be pointed out.
+        viewModelScope.launch {
+            playerRepository.observePlayers().collect { players ->
+                _uiState.update { it.copy(roster = players) }
+            }
+        }
         // Prefill home + the trip origin from any previously-saved home location.
         prefillHome()
         // If onboarding is restarted from Settings while this (activity-scoped) VM is still alive,
@@ -99,7 +113,7 @@ class OnboardingViewModel(
             uiPreferences.onboardingComplete.drop(1).collect { complete ->
                 if (!complete) {
                     uiPreferences.onboardingStep = 0
-                    _uiState.update { OnboardingUiState(regionOptions = it.regionOptions) }
+                    _uiState.update { OnboardingUiState(regionOptions = it.regionOptions, roster = it.roster) }
                     prefillHome()
                 }
             }

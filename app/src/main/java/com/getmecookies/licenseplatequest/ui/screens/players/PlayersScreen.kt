@@ -50,6 +50,7 @@ import com.getmecookies.licenseplatequest.domain.model.Player
 import com.getmecookies.licenseplatequest.domain.model.PlayerListItem
 import com.getmecookies.licenseplatequest.ui.AppViewModelProvider
 import com.getmecookies.licenseplatequest.ui.PlayerColors
+import com.getmecookies.licenseplatequest.ui.components.DuplicateNameHint
 import com.getmecookies.licenseplatequest.ui.components.EmptyState
 import com.getmecookies.licenseplatequest.ui.components.PlayerColorPicker
 import com.getmecookies.licenseplatequest.ui.components.SwipeToDeleteRow
@@ -114,6 +115,7 @@ fun PlayersScreen(
             name = dialog.name,
             colorToken = dialog.colorToken,
             error = dialog.error,
+            duplicateName = uiState.duplicateName,
             onNameChange = viewModel::onDialogNameChange,
             onColorChange = viewModel::onDialogColorSelected,
             onConfirm = viewModel::onConfirmEdit,
@@ -224,6 +226,7 @@ private fun EditPlayerDialog(
     name: String,
     colorToken: String?,
     error: PlayerNameError?,
+    duplicateName: String?,
     onNameChange: (String) -> Unit,
     onColorChange: (String) -> Unit,
     onConfirm: () -> Unit,
@@ -231,8 +234,6 @@ private fun EditPlayerDialog(
 ) {
     val errorText = when (error) {
         PlayerNameError.BLANK -> stringResource(R.string.player_name_blank)
-        PlayerNameError.DUPLICATE ->
-            stringResource(R.string.player_name_duplicate, name.trim())
         null -> null
     }
     AlertDialog(
@@ -246,7 +247,8 @@ private fun EditPlayerDialog(
                     singleLine = true,
                     label = { Text(stringResource(R.string.players_name_label)) },
                     isError = errorText != null,
-                    supportingText = errorText?.let { { Text(it) } },
+                    supportingText = errorText?.let { { Text(it) } }
+                        ?: duplicateName?.let { { DuplicateNameHint(it) } },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 )
                 Text(
