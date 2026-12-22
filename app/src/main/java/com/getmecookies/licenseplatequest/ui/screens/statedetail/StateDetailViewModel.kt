@@ -4,8 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.getmecookies.licenseplatequest.data.repository.SpottingRepository
-import com.getmecookies.licenseplatequest.domain.Analytics
-import com.getmecookies.licenseplatequest.domain.NoOpAnalytics
 import com.getmecookies.licenseplatequest.domain.model.StateDetailData
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,7 +42,6 @@ data class StateDetailUiState(
 class StateDetailViewModel(
     savedStateHandle: SavedStateHandle,
     private val spottingRepository: SpottingRepository,
-    private val analytics: Analytics = NoOpAnalytics,
 ) : ViewModel() {
 
     private val regionCode: String = checkNotNull(savedStateHandle[ARG_CODE]) {
@@ -92,7 +89,6 @@ class StateDetailViewModel(
         val toSave = state.selectedPlayerIds
         viewModelScope.launch {
             spottingRepository.setAttribution(regionCode, toSave.toList())
-            analytics.event("attribution_set", mapOf("player_count" to toSave.size))
             _uiState.update { it.copy(savedAttribution = toSave, markComplete = true) }
         }
     }
@@ -102,16 +98,6 @@ class StateDetailViewModel(
         viewModelScope.launch {
             val players = _uiState.value.selectedPlayerIds
             val created = spottingRepository.markState(regionCode, players.toList())
-            if (created) {
-                analytics.event(
-                    "state_marked",
-                    mapOf(
-                        "region" to regionCode,
-                        "attributed_player_count" to players.size,
-                        "source" to "detail",
-                    ),
-                )
-            }
             _uiState.update { it.copy(justMarked = created, markComplete = true) }
         }
     }
@@ -132,7 +118,6 @@ class StateDetailViewModel(
     fun onConfirmUnmark() {
         viewModelScope.launch {
             spottingRepository.unmarkState(regionCode)
-            analytics.event("state_unmarked", mapOf("region" to regionCode))
             _uiState.update { it.copy(dialog = StateDetailDialog.NONE) }
             reload()
         }

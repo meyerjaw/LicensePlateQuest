@@ -22,6 +22,9 @@ GitHub Actions (`.github/workflows/tests.yml`) runs on every pull request and ev
 runs the unit suite, builds the debug app, and compiles the device tests. If a test fails, the report is
 attached to the run as `unit-test-report`.
 
+`PermissionsTest` is part of the unit suite. It lists every permission the built app may request, so a
+library that quietly adds one, such as internet or advertising ID access, fails the check.
+
 The device tests are not run there. Run `connectedDebugAndroidTest` on an **emulator** when you change a
 screen they cover or the database schema: it can uninstall the app, which erases its data.
 

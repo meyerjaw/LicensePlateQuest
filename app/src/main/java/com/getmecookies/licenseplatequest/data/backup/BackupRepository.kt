@@ -136,7 +136,6 @@ class BackupRepository(
             hapticsEnabled = settings.hapticsEnabled.value,
             soundEnabled = settings.soundEnabled.value,
             tripRemindersEnabled = settings.tripRemindersEnabled.value,
-            analyticsEnabled = settings.analyticsEnabled.value,
             homeRegionId = home?.regionId?.toString(),
             homeCity = home?.city,
         )
@@ -149,7 +148,6 @@ class BackupRepository(
         s.hapticsEnabled?.let(settings::setHapticsEnabled)
         s.soundEnabled?.let(settings::setSoundEnabled)
         s.tripRemindersEnabled?.let(settings::setTripRemindersEnabled)
-        s.analyticsEnabled?.let(settings::setAnalyticsEnabled)
         val regionId = s.homeRegionId?.let { runCatching { UUID.fromString(it) }.getOrNull() }
         if (regionId != null && !s.homeCity.isNullOrBlank()) {
             settings.setHome(regionId, s.homeCity)

@@ -4,6 +4,13 @@ What changed in each version of the app and its spec, newest first. This is hist
 the app **as it was at that version** and may since have been superseded. For current behavior, read
 `SPEC.md`.
 
+- **v1.31 (2026-12-22)** — Analytics and Firebase removed, because children use the app
+  (`specs/003-family-audience-no-analytics.md`):
+  - The Firebase library, every analytics event, and the **Anonymous usage data** setting are gone. It had
+    been sending nothing, but it added advertising ID, ad attribution, and internet permissions.
+  - The saved preference is cleared on update. Older backups that contain it still import.
+  - `PermissionsTest` fails if a library adds a permission that isn't on the expected list.
+  - `ANALYTICS.md` deleted. The audience in `SPEC.md` is now families, including children of all ages.
 - **v1.30 (2026-12-22)** — Trips without players, and honest reminder wording:
   - New Trip and Manage Trip no longer require a player, matching onboarding
     (`specs/002-trips-without-players.md`). Trips made in onboarding without players can now be edited.

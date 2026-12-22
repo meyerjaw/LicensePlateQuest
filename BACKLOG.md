@@ -8,8 +8,9 @@ Ideas that are not built yet and not scheduled. They are not requirements: a fea
 
 ## Before release
 
-- **Play Store preparation.** Release signing, a privacy policy, and the Data safety form. The audience
-  question in `SPEC.md` §11 comes first.
+- **Play Store preparation.** Release signing, a privacy policy, the Data safety form, and the target
+  audience settings for an app that includes children. The policy must mention that stop cities go to
+  Android's geocoder.
 - **TalkBack and large-font pass.** Check content descriptions, contrast of the map fills and check
   marks, clipping at large font sizes, and touch targets of at least 48dp. Include search-cleared
   announcements, player credit and the leaderboard, color swatches, and swipe-to-undo.
