@@ -9,7 +9,7 @@ all 50 U.S. states. Single device, no accounts, no backend.
 |---|---|
 | `SPEC.md` | How the app behaves now. **Authoritative.** §11 lists known gaps. |
 | `specs/NNN-name.md` | A feature being designed or built (folder is created with the first one) |
-| `BACKLOG.md` | Ideas. Not requirements, and many entries have already shipped. |
+| `BACKLOG.md` | Ideas that are still open. Not requirements. |
 | `CHANGELOG.md` | History. Entries may be superseded; never implement from it. |
 | `TESTING.md` | Test layers, patterns, and fakes |
 | `ANALYTICS.md` | Event catalog and privacy rules |

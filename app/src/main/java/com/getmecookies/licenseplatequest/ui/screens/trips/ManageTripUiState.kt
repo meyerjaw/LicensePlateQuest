@@ -32,7 +32,6 @@ data class ManageTripUiState(
     val stopsValid: Boolean
         get() = stops.size >= 2 && stops.all { it.city.isNotBlank() && it.regionId != null }
     val nameValid: Boolean get() = name.isNotBlank()
-    val playersValid: Boolean get() = selectedPlayerIds.isNotEmpty()
 
-    val isValid: Boolean get() = nameValid && stopsValid && playersValid
+    val isValid: Boolean get() = nameValid && stopsValid
 }

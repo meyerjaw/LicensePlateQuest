@@ -57,6 +57,6 @@ class NewTripScreenTest {
         }
 
         composeTestRule.onNodeWithText("Start trip").performScrollTo().performClick()
-        composeTestRule.onNodeWithText("Pick at least one player").assertExists()
+        composeTestRule.onNodeWithText("Give the trip a name").assertExists()
     }
 }

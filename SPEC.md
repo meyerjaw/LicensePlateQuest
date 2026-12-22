@@ -2,7 +2,7 @@
 
 **Project:** License Plate Quest (launcher label "LP Quest")
 **Platform:** Android (native, Kotlin + Jetpack Compose)
-**Document version:** 1.29
+**Document version:** 1.30
 **Status:** MVP shipped; in active post-MVP iteration, not yet released on the Play Store
 
 This document describes how the app behaves **now**. Change it in the same commit as the behavior it
@@ -258,7 +258,7 @@ Trip List and Players show an illustration with the message.
   `Springboro to `.
 - **Start date:** defaults to today.
 - **End date:** optional. Moving the start date past it pushes the end date forward to match.
-- **Players:** at least one, chosen from the roster, with "+ Add new".
+- **Players:** optional, chosen from the roster, with "+ Add new".
 - Saving creates the trip, makes it active, and opens it.
 
 The **region picker** is a bottom sheet that searches states by name or abbreviation. It is shared by
@@ -303,7 +303,7 @@ All modes show, in order (anything without data is left out):
 - Highlights: first state, last state, busiest day, longest streak (two or more consecutive days with a
   find), furthest state from the trip's first stop, and rarest state
 - **Leaderboard:** each player's credited finds, highest first, with a crown for the leader or tied
-  leaders, plus a "Family Find" count for uncredited finds
+  leaders, plus a "Family Find" count for uncredited finds; left out if the trip has no players
 - **Player highlights:** each credited player's count and rare catch; shown only if someone was credited
   with a rare plate
 
@@ -540,8 +540,8 @@ that passes it, then cleanup. `TESTING.md` has the layers, patterns, and command
 ## 10. Validation and Edge Cases
 
 **Validation**
-- New Trip and Manage Trip require a name, at least two stops that each have a city and state, a start
-  date, and at least one player. Any end date must be on or after the start date.
+- New Trip and Manage Trip require a name, at least two stops that each have a city and state, and a
+  start date. Players are optional. Any end date must be on or after the start date.
 - A player name can't be blank. One that matches another current player, ignoring case and surrounding
   spaces, can be saved after confirming (§6 Players).
 
@@ -567,10 +567,6 @@ that passes it, then cleanup. `TESTING.md` has the layers, patterns, and command
 - **Audience.** §2 targets ages 7+, while the store listing and analytics assume a teen and adult app.
   Google Play's Families rules may apply if children are part of the audience. Settle this before
   release.
-- **Solo trips.** Onboarding can create a trip with no players, but Manage Trip requires at least one, so
-  such a trip can't be edited without adding a player. Which rule is intended?
-- **Reminder wording.** The permission prompt promises "Just one reminder per trip", but a follow-up is
-  also sent.
 
 ### Known gaps
 

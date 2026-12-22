@@ -87,6 +87,19 @@ class NewTripAnalyticsTest {
         assertEquals(false, params["has_end_date"])
     }
 
+    @Test
+    fun onSave_createsTripWithoutPlayers() = runBlocking {
+        viewModel.onStopCityChange(0, "Austin")
+        viewModel.onStopRegionSelected(0, regionId1)
+        viewModel.onStopCityChange(1, "Denver")
+        viewModel.onStopRegionSelected(1, regionId2)
+
+        viewModel.onSave()
+        withTimeout(5_000) { viewModel.saved.first { it } }
+
+        assertEquals(0, analytics.paramsOf("trip_created")!!["player_count"])
+    }
+
     private fun region(code: String, order: Int) = PlateRegionEntity(
         id = UUID.randomUUID(),
         countryCode = "US",

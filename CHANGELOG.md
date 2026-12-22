@@ -4,6 +4,12 @@ What changed in each version of the app and its spec, newest first. This is hist
 the app **as it was at that version** and may since have been superseded. For current behavior, read
 `SPEC.md`.
 
+- **v1.30 (2026-12-22)** — Trips without players, and honest reminder wording:
+  - New Trip and Manage Trip no longer require a player, matching onboarding
+    (`specs/002-trips-without-players.md`). Trips made in onboarding without players can now be edited.
+  - The notification prompt promised one reminder per trip, but a follow-up is also sent. It now says "At
+    most two reminders per trip" and mentions the follow-up. Reminder behavior is unchanged.
+  - `BACKLOG.md` trimmed to work that is still open; shipped entries are covered by this file.
 - **v1.29 (2026-12-22)** — Duplicate player names are allowed after confirming (`specs/001-duplicate-player-names.md`):
   - Add Player and the edit dialog used to refuse a name already in use, while onboarding accepted it
     silently. All three now ask first, with **Add anyway** and **Cancel**.

@@ -42,11 +42,10 @@ data class NewTripUiState(
     /** Resolve a region id to its 2-letter code (for the auto-prefilled name). */
     fun regionCode(regionId: UUID?): String? = regionOptions.firstOrNull { it.id == regionId }?.code
 
-    // Field-level validity (SPEC section 10: name, ≥2 complete stops, at least one player).
+    // Field-level validity (SPEC section 10: name, ≥2 complete stops; players are optional).
     val stopsValid: Boolean
         get() = stops.size >= 2 && stops.all { it.city.isNotBlank() && it.regionId != null }
     val nameValid: Boolean get() = name.isNotBlank()
-    val playersValid: Boolean get() = selectedPlayerIds.isNotEmpty()
 
-    val isValid: Boolean get() = nameValid && stopsValid && playersValid
+    val isValid: Boolean get() = nameValid && stopsValid
 }

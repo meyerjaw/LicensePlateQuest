@@ -161,8 +161,8 @@
 
     <!-- Notification pre-permission primer (shown before Android's POST_NOTIFICATIONS dialog). -->
     <string name="notif_primer_title">Want a heads-up when your trip wraps up?</string>
-    <string name="notif_primer_body">We\'ll send a gentle reminder the day after your trip\'s end date, so you can finish spotting and see your final map.</string>
-    <string name="notif_primer_point_one">Just one reminder per trip</string>
+    <string name="notif_primer_body">We\'ll send a gentle reminder the day after your trip\'s end date, and another two days later if the trip is still open, so you can finish spotting and see your final map.</string>
+    <string name="notif_primer_point_one">At most two reminders per trip</string>
     <string name="notif_primer_point_two">No spam, ever</string>
     <string name="notif_primer_point_three">Turn it off anytime in Settings</string>
     <string name="notif_primer_confirm">Sounds good</string>
@@ -239,10 +239,9 @@
     <string name="new_trip_end_date">End date (optional)</string>
     <string name="new_trip_end_date_add">Add end date</string>
     <string name="new_trip_clear_end_date_cd">Clear end date</string>
-    <string name="new_trip_players">Players</string>
+    <string name="new_trip_players">Players (optional)</string>
     <string name="new_trip_add_new">+ Add new</string>
-    <string name="new_trip_players_error">Pick at least one player</string>
-    <string name="new_trip_no_players">No players yet - add one to get started.</string>
+    <string name="new_trip_no_players">No players yet. You can add them now or later.</string>
     <string name="new_trip_start">Start trip</string>
     <!-- Shared region (state) picker (playtest #7) -->
     <string name="region_picker_title">Choose a state</string>

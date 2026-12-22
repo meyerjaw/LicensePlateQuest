@@ -94,6 +94,30 @@ class ManageTripViewModelTest {
         assertTrue(vm.isDirty())
     }
 
+    /** Trips made in onboarding can have no players, and must still be editable. */
+    @Test
+    fun save_editsATripWithoutPlayers() = runBlocking {
+        val tripId = createTrip(name = "Original", playerIds = emptyList())
+        val vm = loadedViewModel(tripId)
+        vm.onNameChange("Renamed")
+
+        vm.onSave()
+
+        awaitUntil { runBlocking { trips.getTrip(tripId)!!.name == "Renamed" } }
+    }
+
+    @Test
+    fun save_canRemoveTheLastPlayer() = runBlocking {
+        val alice = players.addPlayer("Alice")
+        val tripId = createTrip(playerIds = listOf(alice))
+        val vm = loadedViewModel(tripId)
+        vm.onTogglePlayer(alice)
+
+        vm.onSave()
+
+        awaitUntil { runBlocking { trips.observePlayerIdsForTrip(tripId).first().isEmpty() } }
+    }
+
     @Test
     fun save_appliesFieldEdits_andPlayerDiff() = runBlocking {
         val p1 = players.addPlayer("Alice")

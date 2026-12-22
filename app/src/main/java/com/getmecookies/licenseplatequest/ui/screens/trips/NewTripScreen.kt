@@ -221,13 +221,6 @@ fun NewTripScreen(
                 Text(stringResource(R.string.new_trip_players), style = MaterialTheme.typography.titleSmall)
                 TextButton(onClick = onAddPlayer) { Text(stringResource(R.string.new_trip_add_new)) }
             }
-            if (uiState.showErrors && !uiState.playersValid) {
-                Text(
-                    stringResource(R.string.new_trip_players_error),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
             if (uiState.allPlayers.isEmpty()) {
                 Text(
                     stringResource(R.string.new_trip_no_players),
