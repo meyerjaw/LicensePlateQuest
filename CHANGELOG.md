@@ -4,6 +4,10 @@ What changed in each version of the app and its spec, newest first. This is hist
 the app **as it was at that version** and may since have been superseded. For current behavior, read
 `SPEC.md`.
 
+- **v1.28 (2026-12-22)** — Fix: an old reminder could deactivate the current trip:
+  - Tapping a reminder for a trip that had since ended moved the active trip to In Progress and activated
+    nothing. `TripRepository.setActiveTrip` now ignores completed trips, so the active trip stays active.
+  - Covered by a new case in `TripRepositoryTest`. No schema change.
 - **v1.27 (2026-12-22)** — Fix: importing a backup could leave two active trips:
   - Merging a backup while both the device and the file had an active trip left both active, so new finds
     could be logged to the wrong one. The device's active trip now stays active and the file's comes in
