@@ -37,7 +37,8 @@ Don't renumber `SPEC.md` sections: code comments cite them.
 ./gradlew assembleDebug
 ```
 
-These need the Android SDK. If you can't run them, say the change is untested.
+These need the Android SDK. If you can't run them, say the change is untested. Pull requests also run the
+unit tests and build the app automatically (`.github/workflows/tests.yml`), but not the device tests.
 
 ## Rules
 

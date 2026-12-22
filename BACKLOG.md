@@ -10,7 +10,6 @@ Ideas that are not built yet and not scheduled. They are not requirements: a fea
 
 - **Play Store preparation.** Release signing, a privacy policy, and the Data safety form. The audience
   question in `SPEC.md` §11 comes first.
-- **Run the tests on every pull request.** Nothing runs them automatically today.
 - **TalkBack and large-font pass.** Check content descriptions, contrast of the map fills and check
   marks, clipping at large font sizes, and touch targets of at least 48dp. Include search-cleared
   announcements, player credit and the leaderboard, color swatches, and swipe-to-undo.
@@ -65,6 +64,8 @@ Ideas that are not built yet and not scheduled. They are not requirements: a fea
   translation, such as Spanish, and check dates and numbers.
 - **Schema cleanup.** Drop the unused `plate_image_path` and `spotter_player_id` columns. Needs a
   migration.
+- **Run the device tests automatically.** Pull requests run the unit tests but only compile the UI and
+  migration tests, which need an emulator.
 - **Dedicated tests for the oldest migrations.** 1→2 and 2→3 are covered only by the full-chain test.
 
 ## Larger bets
