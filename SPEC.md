@@ -2,7 +2,7 @@
 
 **Project:** License Plate Quest (launcher label "LP Quest")
 **Platform:** Android (native, Kotlin + Jetpack Compose)
-**Document version:** 1.26
+**Document version:** 1.27
 **Status:** MVP shipped; in active post-MVP iteration, not yet released on the Play Store
 
 This document describes how the app behaves **now**. Change it in the same commit as the behavior it
@@ -339,6 +339,8 @@ the system share sheet. The recap line and journey are not in the image.
 - **Import** offers two choices:
   - **Replace all** erases current data, then restores the file, including its settings.
   - **Merge** adds the file's records, skipping any that already exist, and keeps this device's settings.
+- When merging, an active trip on the device stays active and the file's active trip is added as In
+  Progress. If the device has none, the file's active trip becomes the active one.
 - A file that can't be read, or that comes from a newer database version, is refused.
 - Bundled state data is not exported, because every install has it with the same IDs.
 
@@ -575,8 +577,6 @@ one when it is fixed.
   nothing.
 - **Analytics events missing.** These are in the `ANALYTICS.md` catalog but never sent: `tap_trip_row`,
   `tap_state`, `tap_overflow_menu`, `tap_end_trip`, `tap_achievement`, `trip_completed`, `fifty_reached`.
-- **Merging a backup can leave two active trips** if both the device and the file have one, which breaks
-  the §7 invariant.
 - **Duplicate player names are possible** through the onboarding wizard, which skips the §10 check.
 - **An old reminder can deactivate the current trip.** Tapping a reminder for a trip that has since ended
   moves the active trip to In Progress and activates nothing.

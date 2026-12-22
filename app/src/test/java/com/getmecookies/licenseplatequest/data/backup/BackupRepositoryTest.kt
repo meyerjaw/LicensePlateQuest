@@ -131,6 +131,44 @@ class BackupRepositoryTest {
     }
 
     @Test
+    fun mergeImport_keepsThisDevicesActiveTrip_andDemotesTheBackups() = runBlocking {
+        buildFullDataset()
+        val importedId = UUID.randomUUID()
+
+        backup.import(backupWithActiveTrips(importedId), BackupRepository.ImportMode.MERGE)
+
+        assertEquals(TripStatus.ACTIVE, db.tripDao().getById(tripId)?.status)
+        assertEquals(TripStatus.IN_PROGRESS, db.tripDao().getById(importedId)?.status)
+    }
+
+    @Test
+    fun mergeImport_keepsTheBackupsActiveTrip_whenThisDeviceHasNone() = runBlocking {
+        buildFullDataset()
+        val importedId = UUID.randomUUID()
+        val file = backupWithActiveTrips(importedId)
+        db.tripDao().update(db.tripDao().getById(tripId)!!.copy(status = TripStatus.COMPLETED))
+
+        backup.import(file, BackupRepository.ImportMode.MERGE)
+
+        assertEquals(TripStatus.COMPLETED, db.tripDao().getById(tripId)?.status)
+        assertEquals(TripStatus.ACTIVE, db.tripDao().getById(importedId)?.status)
+    }
+
+    /** Earlier versions could merge their way into two active trips and then export them. */
+    @Test
+    fun replaceImport_leavesOneActiveTrip_whenTheBackupHasSeveral() = runBlocking {
+        buildFullDataset()
+        val file = backupWithActiveTrips(UUID.randomUUID())
+
+        backup.import(file, BackupRepository.ImportMode.REPLACE)
+
+        val statuses = db.tripDao().getAll().map { it.status }
+        assertEquals(2, statuses.size)
+        assertEquals(1, statuses.count { it == TripStatus.ACTIVE })
+        assertEquals(1, statuses.count { it == TripStatus.IN_PROGRESS })
+    }
+
+    @Test
     fun import_rejectsBackupFromNewerAppVersion() {
         val tooNew = BackupFile(
             appDbVersion = AppDatabase.VERSION + 1,
@@ -149,6 +187,13 @@ class BackupRepositoryTest {
         db.gameTypeDao().upsert(
             GameTypeEntity(gameTypeId, RegionSeeder.LICENSE_PLATE_CODE, "License Plate", ""),
         )
+    }
+
+    /** The current data plus a copy of its active trip under [extraTripId], also active. */
+    private suspend fun backupWithActiveTrips(extraTripId: UUID): BackupFile {
+        val file = backup.export()
+        val extra = file.data.trips.single().copy(id = extraTripId.toString(), name = "Other trip")
+        return file.copy(data = file.data.copy(trips = file.data.trips + extra))
     }
 
     private suspend fun buildFullDataset() {

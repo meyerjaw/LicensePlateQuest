@@ -2,8 +2,10 @@ package com.getmecookies.licenseplatequest.data.backup
 
 import androidx.room.withTransaction
 import com.getmecookies.licenseplatequest.data.local.AppDatabase
+import com.getmecookies.licenseplatequest.data.local.entity.TripEntity
 import com.getmecookies.licenseplatequest.data.repository.SettingsRepository
 import com.getmecookies.licenseplatequest.domain.model.ThemeMode
+import com.getmecookies.licenseplatequest.domain.model.TripStatus
 import kotlinx.serialization.json.Json
 import java.time.Instant
 import java.util.UUID
@@ -84,7 +86,7 @@ class BackupRepository(
             val d = file.data
             // Insert in FK-safe order: parents before children.
             database.playerDao().insertAllIgnore(d.players.map { it.toEntity() })
-            database.tripDao().insertAllIgnore(d.trips.map { it.toEntity() })
+            database.tripDao().insertAllIgnore(withOneActiveTrip(d.trips.map { it.toEntity() }))
             database.tripPlayerDao().insertAllIgnore(d.tripPlayers.map { it.toEntity() })
             database.tripStopDao().insertAllIgnore(d.tripStops.map { it.toEntity() })
             database.gameInstanceDao().insertAllIgnore(d.gameInstances.map { it.toEntity() })
@@ -96,6 +98,24 @@ class BackupRepository(
         // Settings live in SharedPreferences, not the DB. Only a REPLACE (full restore) overwrites
         // them; a MERGE keeps this device's settings and just adds gameplay data.
         if (mode == ImportMode.REPLACE) applySettings(file.data.settings)
+    }
+
+    /**
+     * Keep the "at most one active trip" rule (SPEC §7) across an import. A trip already active on
+     * this device wins; any other incoming active trip becomes in-progress, so nothing is lost.
+     */
+    private suspend fun withOneActiveTrip(incoming: List<TripEntity>): List<TripEntity> {
+        val existing = database.tripDao().getAll()
+        val existingIds = existing.mapTo(HashSet()) { it.id }
+        var hasActive = existing.any { it.status == TripStatus.ACTIVE }
+        return incoming.map { trip ->
+            when {
+                // Already on this device, so the insert skips it and it can't become active.
+                trip.id in existingIds || trip.status != TripStatus.ACTIVE -> trip
+                hasActive -> trip.copy(status = TripStatus.IN_PROGRESS)
+                else -> trip.also { hasActive = true }
+            }
+        }
     }
 
     private suspend fun wipeUserData() {
