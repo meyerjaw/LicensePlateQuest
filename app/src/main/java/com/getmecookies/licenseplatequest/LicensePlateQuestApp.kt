@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Application entry point. Builds the [AppContainer] and kicks off bundled-data seeding
- * off the main thread on startup (SPEC §11 — bundled state data loading).
+ * off the main thread on startup (SPEC §8 — bundled state data loading).
  */
 class LicensePlateQuestApp : Application() {
 

@@ -251,7 +251,7 @@ fun UsMap(
                 drawPath(path = state.path, color = outlineColor, style = Stroke(width = strokeWidth))
             }
 
-            // Color-blind-safe cue: mark found states with a check, not color alone (SPEC §12).
+            // Color-blind-safe cue: mark found states with a check, not color alone (SPEC §6).
             // Only on the real shapes map; the tile-grid placeholder shows its code label instead.
             if (!shapes.showLabels) {
                 shapes.states.forEach { state ->
