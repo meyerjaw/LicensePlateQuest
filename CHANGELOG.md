@@ -4,6 +4,13 @@ What changed in each version of the app and its spec, newest first. This is hist
 the app **as it was at that version** and may since have been superseded. For current behavior, read
 `SPEC.md`.
 
+- **v1.27 (2026-12-22)** — Fix: importing a backup could leave two active trips:
+  - Merging a backup while both the device and the file had an active trip left both active, so new finds
+    could be logged to the wrong one. The device's active trip now stays active and the file's comes in
+    as In Progress. A file that itself contains several active trips keeps only one active.
+  - Devices already in this state are not repaired automatically. Ending or deleting one of the two active
+    trips clears it, as does exporting and re-importing with **Replace all**.
+  - Covered by three new cases in `BackupRepositoryTest`. No schema change.
 - **v1.26 (2026-12-22)** — Spec reconciled with the shipped app (documentation only):
   - `SPEC.md` §1–10 rewritten to describe current behavior. Everything shipped in v1.1–v1.25 that had
     only been recorded in the change log (Passport, achievements, rare plates, sound, onboarding,
