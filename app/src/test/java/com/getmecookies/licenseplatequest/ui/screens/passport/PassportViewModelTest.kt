@@ -13,6 +13,7 @@ import com.getmecookies.licenseplatequest.data.repository.RegionRepository
 import com.getmecookies.licenseplatequest.data.repository.SpottingRepository
 import com.getmecookies.licenseplatequest.data.repository.TripRepository
 import com.getmecookies.licenseplatequest.data.seed.RegionSeeder
+import com.getmecookies.licenseplatequest.domain.FakeAnalytics
 import com.getmecookies.licenseplatequest.notifications.FakeReminderScheduler
 import com.getmecookies.licenseplatequest.testutil.MainDispatcherRule
 import kotlinx.coroutines.runBlocking
@@ -83,6 +84,21 @@ class PassportViewModelTest {
         assertEquals(48, vm.uiState.value.remaining)
         // CO was first caught on the active trip -> new to the collection; TX was on the older trip.
         assertEquals(setOf("CO"), vm.uiState.value.newToCollection)
+    }
+
+    @Test
+    fun tappingAnAchievement_isLogged() {
+        val analytics = FakeAnalytics()
+        val regionRepository = RegionRepository(db.plateRegionDao())
+        val vm = PassportViewModel(
+            mapRepository, spotting, trips, regionRepository,
+            AchievementRepository(db, regionRepository), analytics,
+        )
+
+        vm.onAchievementTapped("first_plate")
+
+        val expected = FakeAnalytics.Record("tap_achievement", mapOf("achievement_id" to "first_plate"))
+        assertEquals(listOf(expected), analytics.events)
     }
 
     private suspend fun createActiveTrip(): UUID = trips.createTrip(

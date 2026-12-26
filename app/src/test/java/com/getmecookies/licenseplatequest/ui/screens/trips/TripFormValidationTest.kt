@@ -23,10 +23,14 @@ class TripFormValidationTest {
     }
 
     @Test
+    fun newTrip_isValid_withoutPlayers() {
+        assertTrue(filledNewTrip().copy(selectedPlayerIds = emptySet()).isValid)
+    }
+
+    @Test
     fun newTrip_invalid_whenAnyRequiredFieldMissing() {
         assertFalse(NewTripUiState().isValid)
         assertFalse(filledNewTrip().copy(name = "").isValid)
-        assertFalse(filledNewTrip().copy(selectedPlayerIds = emptySet()).isValid)
         // Fewer than two stops.
         assertFalse(filledNewTrip().copy(stops = listOf(StopDraft("Austin", UUID.randomUUID()))).isValid)
         // A stop missing its city.
@@ -63,7 +67,7 @@ class TripFormValidationTest {
         )
         assertTrue(valid.isValid)
         assertFalse(valid.copy(name = "").isValid)
-        assertFalse(valid.copy(selectedPlayerIds = emptySet()).isValid)
+        assertTrue(valid.copy(selectedPlayerIds = emptySet()).isValid) // players are optional
         assertFalse(valid.copy(stops = listOf(StopDraft("Austin", UUID.randomUUID()))).isValid)
     }
 }

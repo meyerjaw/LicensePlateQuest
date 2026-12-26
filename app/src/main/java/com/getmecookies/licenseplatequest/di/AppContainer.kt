@@ -1,6 +1,7 @@
 package com.getmecookies.licenseplatequest.di
 
 import android.content.Context
+import com.getmecookies.licenseplatequest.BuildConfig
 import com.getmecookies.licenseplatequest.data.local.AppDatabase
 import com.getmecookies.licenseplatequest.data.local.DatabaseProvider
 import com.getmecookies.licenseplatequest.data.analytics.FirebaseAnalyticsClient
@@ -43,9 +44,32 @@ class AppContainer(context: Context) {
         eventLogDao = database.eventLogDao(),
     )
 
+    val settingsRepository: SettingsRepository = SettingsRepository(context.applicationContext)
+
+    // Product analytics (see ANALYTICS.md). Firebase is the real sink. Events are sent only from
+    // builds that allow it, and only while the Settings switch is on (read live). The Firebase
+    // client is a no-op without google-services.json (e.g. JVM tests, automatic checks).
+    private val firebaseAnalytics: FirebaseAnalyticsClient =
+        FirebaseAnalyticsClient(context.applicationContext)
+
+    val analytics: Analytics = ConsentGatedAnalytics(
+        delegate = firebaseAnalytics,
+        isEnabled = { mayCollect(settingsRepository.analyticsEnabled.value) },
+    )
+
+    /**
+     * Push the setting down to Firebase's own switch, so its automatic events stop too, not just
+     * ours. Called on startup and whenever the setting changes (see
+     * [com.getmecookies.licenseplatequest.LicensePlateQuestApp]).
+     */
+    fun applyAnalyticsConsent(enabled: Boolean) =
+        firebaseAnalytics.setCollectionEnabled(mayCollect(enabled))
+
+    private fun mayCollect(settingOn: Boolean): Boolean = BuildConfig.SEND_ANALYTICS && settingOn
+
     val reminderScheduler: ReminderScheduler = WorkManagerReminderScheduler(context.applicationContext)
 
-    val tripRepository: TripRepository = TripRepository(database, reminderScheduler)
+    val tripRepository: TripRepository = TripRepository(database, reminderScheduler, analytics)
 
     val spottingRepository: SpottingRepository = SpottingRepository(database)
 
@@ -57,26 +81,6 @@ class AppContainer(context: Context) {
     val celebrationTracker: CelebrationTracker = CelebrationTracker(context.applicationContext)
 
     val uiPreferences: UiPreferences = UiPreferences(context.applicationContext)
-
-    val settingsRepository: SettingsRepository = SettingsRepository(context.applicationContext)
-
-    // Product analytics (see ANALYTICS.md). Firebase is the real sink, wrapped in the consent gate
-    // so explicit events are dropped live when the user opts out. The Firebase client itself
-    // degrades to a no-op if no FirebaseApp is initialized (e.g. JVM unit tests).
-    private val firebaseAnalytics: FirebaseAnalyticsClient =
-        FirebaseAnalyticsClient(context.applicationContext)
-
-    val analytics: Analytics = ConsentGatedAnalytics(
-        delegate = firebaseAnalytics,
-        isEnabled = { settingsRepository.analyticsEnabled.value },
-    )
-
-    /**
-     * Push the consent flag down to Firebase's collection switch, so an opt-out also stops the SDK's
-     * automatic events (sessions, etc.) — not just our explicit ones. Called on startup and whenever
-     * the setting changes (see [com.getmecookies.licenseplatequest.LicensePlateQuestApp]).
-     */
-    fun applyAnalyticsConsent(enabled: Boolean) = firebaseAnalytics.setCollectionEnabled(enabled)
 
     val mapRepository: MapRepository = MapRepository(context.applicationContext)
 

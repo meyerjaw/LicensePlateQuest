@@ -105,6 +105,7 @@ fun TripListScreen(
                 TripSections(
                     uiState = uiState,
                     onSelect = { item ->
+                        viewModel.onTripRowTapped(item.status)
                         // A completed trip is finished — re-open its read-only summary instead
                         // of reactivating it; others activate and open the active trip view.
                         if (item.status == TripStatus.COMPLETED) {

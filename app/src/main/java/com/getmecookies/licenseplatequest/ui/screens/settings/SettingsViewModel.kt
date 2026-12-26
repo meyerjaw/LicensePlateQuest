@@ -154,6 +154,10 @@ class SettingsViewModel(
     private val _backupEvents = Channel<BackupOutcome>(Channel.BUFFERED)
     val backupEvents: Flow<BackupOutcome> = _backupEvents.receiveAsFlow()
 
+    private fun logBackup(event: String, ok: Boolean) {
+        analytics.event(event, mapOf("result" to if (ok) "success" else "failure"))
+    }
+
     /** Suggested filename for a new backup, e.g. "license-plate-quest-backup-2026-06-14.json". */
     fun suggestedBackupFileName(): String =
         "license-plate-quest-backup-${java.time.LocalDate.now()}.json"
@@ -168,6 +172,7 @@ class SettingsViewModel(
                         ?: error("Could not open the chosen file for writing.")
                 }
             }.isSuccess
+            logBackup("backup_exported", ok)
             _backupEvents.send(if (ok) BackupOutcome.EXPORT_OK else BackupOutcome.EXPORT_FAILED)
         }
     }
@@ -182,6 +187,7 @@ class SettingsViewModel(
                 }
                 backupRepository.importFromJson(text, mode)
             }.isSuccess
+            logBackup("backup_imported", ok)
             _backupEvents.send(if (ok) BackupOutcome.IMPORT_OK else BackupOutcome.IMPORT_FAILED)
         }
     }

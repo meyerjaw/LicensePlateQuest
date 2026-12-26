@@ -9,6 +9,8 @@ import com.getmecookies.licenseplatequest.data.local.entity.TripEntity
 import com.getmecookies.licenseplatequest.data.local.entity.TripPlayerEntity
 import com.getmecookies.licenseplatequest.data.local.entity.TripStopEntity
 import com.getmecookies.licenseplatequest.data.seed.RegionSeeder
+import com.getmecookies.licenseplatequest.domain.Analytics
+import com.getmecookies.licenseplatequest.domain.NoOpAnalytics
 import com.getmecookies.licenseplatequest.domain.model.StopPlace
 import com.getmecookies.licenseplatequest.domain.model.TripListItem
 import com.getmecookies.licenseplatequest.domain.model.TripStatus
@@ -16,6 +18,7 @@ import com.getmecookies.licenseplatequest.domain.model.TripStop
 import com.getmecookies.licenseplatequest.notifications.ReminderScheduler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -30,6 +33,7 @@ import java.util.UUID
 class TripRepository(
     private val database: AppDatabase,
     private val reminderScheduler: ReminderScheduler,
+    private val analytics: Analytics = NoOpAnalytics,
 ) {
     private val tripDao = database.tripDao()
     private val tripPlayerDao = database.tripPlayerDao()
@@ -37,6 +41,7 @@ class TripRepository(
     private val gameInstanceDao = database.gameInstanceDao()
     private val gameTypeDao = database.gameTypeDao()
     private val eventLogDao = database.eventLogDao()
+    private val spottingDao = database.spottingDao()
 
     /** Count of all trips — used for lightweight verification before the full list lands. */
     fun observeTripCount(): Flow<Int> = tripDao.observeAll().map { it.size }
@@ -112,6 +117,15 @@ class TripRepository(
         )
         // The trip is wrapped up — drop any pending overdue reminder (playtest #13).
         reminderScheduler.cancelForTrip(tripId)
+        // Logged here because a trip can be ended from several places, including a notification.
+        val game = gameInstanceDao.getForTrip(tripId).firstOrNull()
+        analytics.event(
+            "trip_completed",
+            mapOf(
+                "states_found" to (game?.let { spottingDao.getStatRows(it.id).size } ?: 0),
+                "duration_days" to Duration.between(trip.createdAt, now).toDays().toInt() + 1,
+            ),
+        )
     }
 
     /**

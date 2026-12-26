@@ -8,6 +8,8 @@ import com.getmecookies.licenseplatequest.data.repository.RegionRepository
 import com.getmecookies.licenseplatequest.data.repository.SpottingRepository
 import com.getmecookies.licenseplatequest.data.repository.TripRepository
 import com.getmecookies.licenseplatequest.domain.AchievementStats
+import com.getmecookies.licenseplatequest.domain.Analytics
+import com.getmecookies.licenseplatequest.domain.NoOpAnalytics
 import com.getmecookies.licenseplatequest.domain.model.LifetimeState
 import com.getmecookies.licenseplatequest.ui.map.UsMapShapes
 import java.time.Instant
@@ -48,6 +50,7 @@ class PassportViewModel(
     tripRepository: TripRepository,
     regionRepository: RegionRepository,
     achievementRepository: AchievementRepository,
+    private val analytics: Analytics = NoOpAnalytics,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PassportUiState())
@@ -99,6 +102,10 @@ class PassportViewModel(
                 _uiState.update { it.copy(achievementStats = stats) }
             }
         }
+    }
+
+    fun onAchievementTapped(id: String) {
+        analytics.event("tap_achievement", mapOf("achievement_id" to id))
     }
 
     companion object {

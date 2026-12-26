@@ -4,6 +4,22 @@ What changed in each version of the app and its spec, newest first. This is hist
 the app **as it was at that version** and may since have been superseded. For current behavior, read
 `SPEC.md`.
 
+- **v1.31 (2026-12-26)** — Child-safe analytics that actually send (`specs/003-child-safe-analytics.md`):
+  - The Google Services plugin is applied again, so release builds with `google-services.json` send
+    events. Builds without the file still work and send nothing, as do debug builds.
+  - The audience is now families, including children. The advertising ID, ad attribution, and install
+    referrer permissions are removed, and Firebase's advertising features are off.
+  - New events: `tap_trip_row`, `tap_state`, `tap_overflow_menu`, `tap_end_trip`, `tap_achievement`,
+    `trip_completed`, `fifty_reached`, `onboarding_step`, `backup_exported`, `backup_imported`,
+    `widget_added`.
+  - The setting is renamed from "Anonymous usage data" to **Share app usage** and explained for parents.
+  - `PrivacyManifestTest` fails if a library adds a permission or an advertising setting comes back on.
+- **v1.30 (2026-12-22)** — Trips without players, and honest reminder wording:
+  - New Trip and Manage Trip no longer require a player, matching onboarding
+    (`specs/002-trips-without-players.md`). Trips made in onboarding without players can now be edited.
+  - The notification prompt promised one reminder per trip, but a follow-up is also sent. It now says "At
+    most two reminders per trip" and mentions the follow-up. Reminder behavior is unchanged.
+  - `BACKLOG.md` trimmed to work that is still open; shipped entries are covered by this file.
 - **v1.29 (2026-12-22)** — Duplicate player names are allowed after confirming (`specs/001-duplicate-player-names.md`):
   - Add Player and the edit dialog used to refuse a name already in use, while onboarding accepted it
     silently. All three now ask first, with **Add anyway** and **Cancel**.

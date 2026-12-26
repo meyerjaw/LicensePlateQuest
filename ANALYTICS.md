@@ -3,11 +3,17 @@
 How License Plate Quest tracks usage, button taps, and feature usage — the design, the event
 catalog, how to instrument, the provider, and the privacy obligations. Created 2026-06-13.
 
-**Audience decision:** the app will be listed for **teen/adult** (not child-directed), so standard
-Google Analytics / Firebase is permitted with disclosure. Analytics defaults **on**, with a Settings
-opt-out. (If the audience ever changes to include children, revisit everything here — Google's
-Families/COPPA rules restrict analytics SDKs, ban the Advertising ID, and require an approved-SDK +
-consent.)
+**Audience:** families, including children (decided 2026-12-22). Analytics is on by default, with a
+**Share app usage** switch in Settings. The child-safe design is in `specs/003-child-safe-analytics.md`,
+and the questions to settle before release are in `SPEC.md` §11.
+
+- No advertising ID, ad attribution, or install referrer permission, and no advertising features. These are
+  set in `AndroidManifest.xml` and checked by `PrivacyManifestTest`.
+- Nothing is collected until the app has read the switch.
+- Never set a user ID, and never record anything about an individual player.
+- Firebase gives each install a random ID. The privacy policy must explain it.
+- The Android device ID: the Firebase version in use (23.2.0) doesn't read it and has no setting for it.
+  Check again when upgrading.
 
 ---
 
@@ -58,7 +64,7 @@ device. Remaining steps are §6.
 | `tap_new_trip_fab` | — |
 | `tap_trip_row` | `status` (active/in_progress/completed) |
 | `tab_selected` | `tab` (map/list) |
-| `tap_state` | `source` (map/list), `region` |
+| `tap_state` | `source` (map/list), `region`. Active trip only, not the Passport |
 | `tap_overflow_menu` | — |
 | `tap_manage_trip` | — |
 | `tap_end_trip` | — |
@@ -70,14 +76,17 @@ device. Remaining steps are §6.
 | Event | Params |
 |---|---|
 | `trip_created` | `player_count`, `stop_count`, `has_end_date` |
-| `state_marked` | `region`, `rarity_bucket` (common/rare), `attributed_player_count`, `source` (map/list/detail) |
+| `state_marked` | `region`, `attributed_player_count`, `source` (map/list/detail) |
 | `state_unmarked` | `region` |
-| `trip_completed` | `states_found`, `duration_days` |
+| `trip_completed` | `states_found`, `duration_days` (from when the trip was created; the first day is 1). Sent however the trip is ended |
 | `fifty_reached` | — |
 | `attribution_set` | `player_count` |
 | `share_completed` | — |
 | `achievement_unlocked` | `achievement_id` |
+| `onboarding_step` | `step` reached, going forward only |
 | `onboarding_completed` / `onboarding_skipped` | `step` |
+| `backup_exported` / `backup_imported` | `result` (success/failure) |
+| `widget_added` | — (first widget placed, not extra copies) |
 | `setting_changed` | `key`, `value` |
 | `reminder_action` | `action` (end/extend/remind) |
 
@@ -128,7 +137,7 @@ zero network, handy during the 12-tester phase.
 
 ---
 
-## 5. Provider — Firebase (the teen/adult baseline)
+## 5. Provider — Firebase
 
 Free, unlimited events, screen + custom events, funnels (Explorations), retention, DebugView, and
 BigQuery export.
@@ -143,8 +152,13 @@ BigQuery export.
    `setAnalyticsCollectionEnabled(...)` so nothing is buffered while off.
 5. In `AppContainer`, swap `NoOpAnalytics` → `FirebaseAnalyticsClient(context)`.
 
-**Verify events:** `adb shell setprop debug.firebase.analytics.app com.getmecookies.licenseplatequest`
-turns on Firebase **DebugView** (live event stream) for QA builds.
+**Which builds send:** release builds that have `app/google-services.json`. Debug builds send nothing
+unless built with `-PsendAnalytics`. A release build without the file prints a warning and sends nothing,
+so check for it before publishing.
+
+**Verify events:** install a debug build made with `./gradlew installDebug -PsendAnalytics`, then run
+`adb shell setprop debug.firebase.analytics.app com.getmecookies.licenseplatequest` to see events in
+Firebase **DebugView** as they happen.
 
 **Reading "what's used most":** the Events dashboard ranks event counts; Explorations build funnels
 (open → trip_created → state_marked → fifty_reached) and retention.
@@ -183,8 +197,7 @@ means switching providers is a one-file change.
    `LicensePlateQuestApp.syncAnalyticsUserProperties()` (consent-gated; theme_pref reflects the
    launch value). Tests: `UserPropertiesTest`. The `tap_share` tap is wired in `CelebrationScreen`'s
    share button `onClick` (a composable tap, like the `AppNavHost` taps — no unit test).
-   **✅ The event catalog (§3) is now fully instrumented.** What's left is the provider + compliance
-   (steps 5–6 below).
+   The rest of the catalog was added in v1.31.
 4. ✅ **Analytics** toggle in Settings (mirrors Sound/Vibration; default on; gates all events).
 5. ✅ Firebase wired: `google-services.json` in `app/` (git-ignored), the `com.google.gms.google-services`
    plugin (4.4.4) + `firebase-bom` (34.14.0) / `firebase-analytics`, `FirebaseAnalyticsClient :
@@ -192,29 +205,18 @@ means switching providers is a one-file change.
    `FirebaseApp`), and `AppContainer` now sinks to it through the consent gate. The consent setting
    also drives `setAnalyticsCollectionEnabled` (via `AppContainer.applyAnalyticsConsent`, observed in
    `LicensePlateQuestApp`) so opt-out stops the SDK's automatic events too. Test:
-   `FirebaseAnalyticsClientTest`. **Note:** `google-services.json` is git-ignored, so CI/fresh clones
-   need it dropped into `app/` before the build will configure.
+   `FirebaseAnalyticsClientTest`. `google-services.json` is git-ignored; since v1.31, builds work
+   without it.
 6. Write the **privacy policy**, complete the Play **Data Safety** form (declare: App activity /
-   interactions; not linked to identity; used for analytics; Advertising ID only if not disabled).
-7. **⚠️ Before production release — separate analytics environments.** Today *every* build (debug +
-   release) reports to the single `license-plate-quest` Firebase project, so dev/QA events
-   co-mingle with production data. We want lower envs reporting for testing, so before going live
-   split them. Preferred: a debug build type / flavor with an `applicationIdSuffix` (e.g. `.debug`)
-   + a separate Firebase app/project + its own `google-services.json` under `app/src/debug/` (the
-   plugin merges per-variant; the suffixed package needs its own client entry or the plugin's config
-   step fails). Lighter alternative: keep one project and stamp an `env`/`build_type` user property
-   from `BuildConfig` (one-line via `UserProperties`) and filter in the console. The `Analytics`
-   seam + `FirebaseAnalyticsClient` need no changes either way — this is purely build/config wiring.
+   interactions; not linked to identity; used for analytics; no Advertising ID).
+7. ✅ Test builds kept out of the real numbers (v1.31): debug builds send nothing by default.
 
 ---
 
 ## 7. Privacy / Play compliance checklist
 
 - [ ] Privacy policy URL published and linked in Play Console.
-- [ ] Data Safety form matches what Firebase actually collects (disable Ad ID collection if you
-      don't need it — fewer disclosures).
+- [ ] Data Safety form matches what Firebase actually collects. Advertising ID collection is off.
 - [ ] Settings toggle present and honored (the `ConsentGatedAnalytics` gate).
 - [ ] No PII in any event params (audit the catalog before each release).
-- [ ] Re-confirm audience is teen/adult in Play Console (this whole design assumes it).
-- [ ] **Analytics environments separated** so lower-env/test events don't pollute production data
-      (see §6.7) — required before the production release.
+- [ ] The open questions in `SPEC.md` §11 are settled.

@@ -135,6 +135,9 @@ class OnboardingViewModel(
 
     private fun setStep(step: Int) {
         val clamped = step.coerceIn(0, LAST_STEP)
+        if (clamped > _uiState.value.step) {
+            analytics.event("onboarding_step", mapOf("step" to clamped))
+        }
         uiPreferences.onboardingStep = clamped
         _uiState.update { it.copy(step = clamped) }
     }

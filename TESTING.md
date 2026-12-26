@@ -16,6 +16,18 @@ Run the unit suite:
 ./gradlew testDebugUnitTest      # or: ./gradlew test
 ```
 
+## Automatic checks
+
+GitHub Actions (`.github/workflows/tests.yml`) runs on every pull request and every push to `main`. It
+runs the unit suite, builds the debug app, and compiles the device tests. If a test fails, the report is
+attached to the run as `unit-test-report`.
+
+`PrivacyManifestTest` is part of the unit suite. It fails if a library quietly adds a permission, or if
+an advertising setting is turned on.
+
+The device tests are not run there. Run `connectedDebugAndroidTest` on an **emulator** when you change a
+screen they cover or the database schema: it can uninstall the app, which erases its data.
+
 ## How the layers are tested
 
 - **Pure domain** — plain JUnit, no setup. Examples: `TripListItemTest`, `TripStatusTest`,

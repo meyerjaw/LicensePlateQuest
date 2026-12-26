@@ -28,6 +28,7 @@ object AppViewModelProvider {
         initializer {
             TripListViewModel(
                 tripRepository = lpqApp().container.tripRepository,
+                analytics = lpqApp().container.analytics,
             )
         }
         initializer {
@@ -67,6 +68,7 @@ object AppViewModelProvider {
                 tripRepository = lpqApp().container.tripRepository,
                 regionRepository = lpqApp().container.regionRepository,
                 achievementRepository = lpqApp().container.achievementRepository,
+                analytics = lpqApp().container.analytics,
             )
         }
         initializer {

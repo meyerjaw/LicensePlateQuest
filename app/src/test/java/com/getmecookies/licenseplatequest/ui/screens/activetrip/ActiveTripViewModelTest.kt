@@ -103,7 +103,8 @@ class ActiveTripViewModelTest {
     @Test
     fun markingAllStates_firesFiftyCelebrationOnce_andSetsTracker() = runBlocking {
         val tripId = createActiveTrip()
-        val vm = loadedViewModel()
+        val analytics = FakeAnalytics()
+        val vm = loadedViewModel(analytics)
 
         regions.forEach { spotting.markState(it.regionCode) }
         awaitUntil { vm.uiState.value.foundCount == 50 }
@@ -111,6 +112,7 @@ class ActiveTripViewModelTest {
         val celebration = vm.uiState.value.celebration
         assertTrue(celebration != null && celebration.mode == CelebrationMode.FIFTY_FIFTY)
         assertTrue(celebrationTracker.hasCelebratedFifty(tripId))
+        assertEquals(1, analytics.eventNames().count { it == "fifty_reached" })
     }
 
     @Test
@@ -290,6 +292,38 @@ class ActiveTripViewModelTest {
 
         assertTrue(analytics.eventNames().contains("tab_selected"))
         assertEquals("list", analytics.paramsOf("tab_selected")?.get("tab"))
+    }
+
+    @Test
+    fun tappingAState_logsTheTabAndState() = runBlocking {
+        createActiveTrip()
+        val analytics = FakeAnalytics()
+        val vm = loadedViewModel(analytics)
+
+        vm.onTabSelected(ActiveTripTab.MAP)
+        vm.onStateTapped("OH")
+        vm.onTabSelected(ActiveTripTab.LIST)
+        vm.onStateTapped("TX")
+
+        assertEquals(
+            listOf(
+                mapOf("source" to "map", "region" to "OH"),
+                mapOf("source" to "list", "region" to "TX"),
+            ),
+            analytics.events.filter { it.name == "tap_state" }.map { it.params },
+        )
+    }
+
+    @Test
+    fun openingTheMenu_andTappingEndTrip_areLogged() = runBlocking {
+        createActiveTrip()
+        val analytics = FakeAnalytics()
+        val vm = loadedViewModel(analytics)
+
+        vm.onOverflowMenuOpened()
+        vm.onEndTripClick()
+
+        assertEquals(listOf("tap_overflow_menu", "tap_end_trip"), analytics.eventNames())
     }
 
     private fun loadedViewModel(analytics: FakeAnalytics = FakeAnalytics()): ActiveTripViewModel {
