@@ -73,7 +73,7 @@ Build tooling versions (already pinned in `gradle/libs.versions.toml`, listed fo
 
 That's it — no signing config is required to build and run the debug app.
 
-> **One exception (Firebase):** `app/google-services.json` is **git-ignored**, so a fresh clone won't have it and the Gradle sync will fail at the google-services config step with "File google-services.json is missing." Copy it from your other machine into `app/` (it's Firebase *client* config — a project identifier, not a real secret; see §11), or download a fresh one from the Firebase console (project `license-plate-quest`, Android app `com.getmecookies.licenseplatequest`).
+> **Firebase:** `app/google-services.json` is **git-ignored**, so a fresh clone won't have it. The app still builds and runs, but sends no analytics. You need it for release builds: copy it from your other machine into `app/`, or download it from the Firebase console (project `license-plate-quest`, Android app `com.getmecookies.licenseplatequest`). It is a project identifier, not a real secret.
 
 ---
 
@@ -165,18 +165,12 @@ CLAUDE.md · SPEC.md · CHANGELOG.md · BACKLOG.md · HANDOVER.md · TESTING.md 
 
 ## 11. Analytics & Firebase
 
-Product analytics (usage, taps, feature funnels) was added in mid-2026. Full design, the event catalog, and provider setup live in **`ANALYTICS.md`** — read that first. The short version:
+Design, event catalog, and provider setup are in **`ANALYTICS.md`**. The short version:
 
-- **Audience:** the app is listed for **teen/adult** (not child-directed), so standard Firebase/Google Analytics is permitted with disclosure. Analytics defaults **on** with a Settings opt-out. If the audience ever changes to include children, revisit everything (COPPA/Families rules).
-- **Architecture:** a provider-agnostic `Analytics` seam (`domain/Analytics.kt`) with `NoOpAnalytics`, a `ConsentGatedAnalytics` decorator (reads the opt-out **live**), and `FirebaseAnalyticsClient` (`data/analytics/`) as the real sink. ViewModels take `analytics` with a `NoOpAnalytics` default and get the real one from `AppContainer` via the factory; receivers/activities read `container.analytics`.
-- **Consent:** the Settings "Anonymous usage data" toggle gates explicit events via `ConsentGatedAnalytics`, **and** drives Firebase `setAnalyticsCollectionEnabled` (via `AppContainer.applyAnalyticsConsent`, observed in `LicensePlateQuestApp`) so opting out also stops the SDK's automatic events.
-- **No PII** ever leaves the device — events use counts, enums, region codes, and bucketed cohorts only. The whole catalog (§3 of ANALYTICS.md) is instrumented and test-first (`FakeAnalytics`).
-- **Firebase config:** google-services plugin **4.4.4** + Firebase BoM **34.14.0** / `firebase-analytics`. `app/google-services.json` (project `license-plate-quest`) is **git-ignored** — see §5. `FirebaseAnalyticsClient` no-ops if no `FirebaseApp` is initialized (so JVM unit tests don't need it).
-- **Verify events:** `adb shell setprop debug.firebase.analytics.app com.getmecookies.licenseplatequest` enables Firebase **DebugView** (live event stream) for QA builds.
-
-**⚠️ Before a production release** (also tracked in ANALYTICS.md §6.7 / §7):
-- **Separate analytics environments.** Today *every* build (debug + release) reports to the single `license-plate-quest` project, so dev/QA events co-mingle with production data. Split before launch — preferred: a debug build type / flavor with an `applicationIdSuffix` + its own Firebase app + `google-services.json` in `app/src/debug/`; lighter: one project tagged by an `env`/`build_type` user property. Seam/client need no changes.
-- **Privacy policy** URL published + linked in Play Console, and the Play **Data Safety** form completed (App activity / interactions; not linked to identity; used for analytics). Consider removing the `com.google.android.gms.permission.AD_ID` permission (`tools:node="remove"`) if you don't need the Advertising ID — fewer disclosures.
+- **Audience:** families, including children, so nothing is collected for advertising (`specs/003-child-safe-analytics.md`).
+- **Which builds send:** release builds with `app/google-services.json`. Debug builds send nothing unless built with `-PsendAnalytics`.
+- **Opt-out:** **Share app usage** in Settings stops the app's events and Firebase's automatic ones.
+- **Before release:** settle the open questions in `SPEC.md` §11, and finish the privacy policy and Data safety form.
 
 ---
 
@@ -185,7 +179,7 @@ Product analytics (usage, taps, feature funnels) was added in mid-2026. Full des
 - [ ] Old machine: `git add -A && git commit && git push`, working tree clean
 - [ ] New machine: Android Studio **Otter 3 Feature Drop (2025.2.3)+** with SDK Platform 37 installed
 - [ ] `git clone https://github.com/meyerjaw/LicensePlateQuest.git`
-- [ ] Put `google-services.json` in `app/` (git-ignored — copy over or re-download; see §5/§11)
+- [ ] For release builds: put `google-services.json` in `app/` (git-ignored; see §5)
 - [ ] Open in Android Studio, Gradle sync succeeds (creates `local.properties`)
 - [ ] App builds and runs on emulator/device
 - [ ] Launcher shows the "LP Quest" icon; app opens with the sunny theme

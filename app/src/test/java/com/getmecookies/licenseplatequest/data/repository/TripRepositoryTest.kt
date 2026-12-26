@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.getmecookies.licenseplatequest.data.local.AppDatabase
+import com.getmecookies.licenseplatequest.domain.FakeAnalytics
+import com.getmecookies.licenseplatequest.data.seed.RegionSeeder
+import com.getmecookies.licenseplatequest.data.local.entity.GameTypeEntity
 import com.getmecookies.licenseplatequest.data.local.entity.PlateRegionEntity
 import com.getmecookies.licenseplatequest.domain.model.TripStatus
 import com.getmecookies.licenseplatequest.domain.model.TripStop
@@ -72,6 +75,26 @@ class TripRepositoryTest {
 
         val withoutEnd = newTrip("No end", endDate = null)
         assertTrue(scheduler.scheduled.none { it.first == withoutEnd })
+    }
+
+    @Test
+    fun endTrip_logsTripCompletedOnce_withoutTheTripName() = runBlocking {
+        db.gameTypeDao().upsert(
+            GameTypeEntity(UUID.randomUUID(), RegionSeeder.LICENSE_PLATE_CODE, "License Plate", ""),
+        )
+        val analytics = FakeAnalytics()
+        val logging = TripRepository(db, scheduler, analytics)
+        val id = newTrip("Secret name")
+        SpottingRepository(db).markState("TX")
+
+        logging.endTrip(id)
+        logging.endTrip(id)
+
+        val expected = FakeAnalytics.Record(
+            "trip_completed",
+            mapOf("states_found" to 1, "duration_days" to 1),
+        )
+        assertEquals(listOf(expected), analytics.events)
     }
 
     @Test

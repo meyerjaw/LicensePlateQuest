@@ -3,6 +3,8 @@ package com.getmecookies.licenseplatequest.ui.screens.trips
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.getmecookies.licenseplatequest.data.repository.TripRepository
+import com.getmecookies.licenseplatequest.domain.Analytics
+import com.getmecookies.licenseplatequest.domain.NoOpAnalytics
 import com.getmecookies.licenseplatequest.domain.model.TripListItem
 import com.getmecookies.licenseplatequest.domain.model.TripStatus
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +20,7 @@ import java.util.UUID
  */
 class TripListViewModel(
     private val tripRepository: TripRepository,
+    private val analytics: Analytics = NoOpAnalytics,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TripListUiState())
@@ -36,6 +39,10 @@ class TripListViewModel(
                 }
             }
         }
+    }
+
+    fun onTripRowTapped(status: TripStatus) {
+        analytics.event("tap_trip_row", mapOf("status" to status.name.lowercase()))
     }
 
     /** Selecting a trip makes it the active one (SPEC section 5 navigation). */

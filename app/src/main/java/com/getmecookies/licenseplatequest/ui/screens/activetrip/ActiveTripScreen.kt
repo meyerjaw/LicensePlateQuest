@@ -112,6 +112,10 @@ fun ActiveTripScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var menuOpen by remember { mutableStateOf(false) }
+    val openState: (String) -> Unit = { code ->
+        viewModel.onStateTapped(code)
+        onOpenState(code)
+    }
 
     // Celebration sounds, pulled from the app container; null when the host isn't LicensePlateQuestApp
     // (keeps the screen renderable in isolation/tests). Playback self-gates on the sound setting.
@@ -202,7 +206,12 @@ fun ActiveTripScreen(
                         },
                         actions = {
                             Box {
-                                IconButton(onClick = { menuOpen = true }) {
+                                IconButton(
+                                    onClick = {
+                                        viewModel.onOverflowMenuOpened()
+                                        menuOpen = true
+                                    },
+                                ) {
                                     Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.cd_more))
                                 }
                                 DropdownMenu(
@@ -268,7 +277,7 @@ fun ActiveTripScreen(
                                     UsMap(
                                         shapes = shapes,
                                         foundCodes = uiState.foundCodes,
-                                        onStateClick = onOpenState,
+                                        onStateClick = openState,
                                         routeStops = uiState.routeStops,
                                         routeCityPoints = uiState.routeCityPoints,
                                         celebrateCodes = uiState.pendingCelebrations,
@@ -320,7 +329,7 @@ fun ActiveTripScreen(
                                 onSearchChange = viewModel::onSearchChange,
                                 onToggleShowFound = viewModel::onToggleShowFound,
                                 onToggleShowUnfound = viewModel::onToggleShowUnfound,
-                                onRowClick = onOpenState,
+                                onRowClick = openState,
                             )
                         }
                     }

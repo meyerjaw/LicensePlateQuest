@@ -183,6 +183,21 @@ class OnboardingViewModelTest {
     }
 
     @Test
+    fun movingForward_logsEachStepReached_butNotGoingBack() {
+        val analytics = FakeAnalytics()
+        val vm = viewModel(analytics)
+
+        vm.next()
+        vm.next()
+        vm.back()
+
+        assertEquals(
+            listOf(1, 2),
+            analytics.events.filter { it.name == "onboarding_step" }.map { it.params["step"] },
+        )
+    }
+
+    @Test
     fun finishFromWelcome_logsOnboardingSkipped() {
         val analytics = FakeAnalytics()
         val vm = viewModel(analytics) // starts at step 0 (Welcome)

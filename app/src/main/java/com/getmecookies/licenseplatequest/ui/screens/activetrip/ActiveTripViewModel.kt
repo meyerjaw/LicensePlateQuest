@@ -465,6 +465,7 @@ class ActiveTripViewModel(
 
         if (count >= TOTAL_STATES && !celebrationTracker.hasCelebratedFifty(tripId)) {
             celebrationTracker.markFiftyCelebrated(tripId)
+            analytics.event("fifty_reached")
             _uiState.update {
                 it.copy(celebration = Celebration(tripId, CelebrationMode.FIFTY_FIFTY))
             }
@@ -495,6 +496,16 @@ class ActiveTripViewModel(
         _uiState.update { it.copy(selectedTab = tab) }
     }
 
+    /** A state was tapped to open its detail, on whichever tab is showing. */
+    fun onStateTapped(code: String) {
+        val source = _uiState.value.selectedTab.name.lowercase()
+        analytics.event("tap_state", mapOf("source" to source, "region" to code))
+    }
+
+    fun onOverflowMenuOpened() {
+        analytics.event("tap_overflow_menu")
+    }
+
     fun onSortChange(newSort: FoundSort) {
         sort.value = newSort
     }
@@ -514,6 +525,7 @@ class ActiveTripViewModel(
     }
 
     fun onEndTripClick() {
+        analytics.event("tap_end_trip")
         _uiState.update { it.copy(showEndDialog = true) }
     }
 

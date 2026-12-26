@@ -107,14 +107,18 @@ fun PassportScreen(
                     modifier = Modifier.align(Alignment.Center),
                 )
 
-                else -> PassportContent(uiState, onOpenState)
+                else -> PassportContent(uiState, onOpenState, viewModel::onAchievementTapped)
             }
         }
     }
 }
 
 @Composable
-private fun PassportContent(uiState: PassportUiState, onOpenState: (String) -> Unit) {
+private fun PassportContent(
+    uiState: PassportUiState,
+    onOpenState: (String) -> Unit,
+    onAchievementTapped: (String) -> Unit,
+) {
     // Lazy so opening the Passport only composes what's on screen — the map, ~22 achievement badges,
     // and up to 50 state cards are otherwise all composed eagerly, which makes the screen sluggish.
     LazyColumn(
@@ -174,6 +178,7 @@ private fun PassportContent(uiState: PassportUiState, onOpenState: (String) -> U
         item(key = "achievements") {
             AchievementsSection(
                 earned = uiState.earnedAchievements,
+                onAchievementTapped = onAchievementTapped,
                 stats = uiState.achievementStats,
                 earnedAt = uiState.achievementEarnedAt,
             )
@@ -215,6 +220,7 @@ private fun AchievementsSection(
     earned: Set<String>,
     stats: AchievementStats,
     earnedAt: Map<String, Instant>,
+    onAchievementTapped: (String) -> Unit,
 ) {
     var selected by remember { mutableStateOf<Achievement?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -246,7 +252,10 @@ private fun AchievementsSection(
                         achievement = achievement,
                         earned = achievement.id in earned,
                         progress = achievement.progress(stats),
-                        onClick = { selected = achievement },
+                        onClick = {
+                            onAchievementTapped(achievement.id)
+                            selected = achievement
+                        },
                         modifier = Modifier.weight(1f),
                     )
                 }

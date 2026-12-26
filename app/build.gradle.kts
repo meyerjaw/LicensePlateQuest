@@ -1,8 +1,11 @@
+import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -20,7 +23,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Keep test builds out of the real numbers. To check events on a device, build with
+            // -PsendAnalytics (see ANALYTICS.md).
+            buildConfigField("boolean", "SEND_ANALYTICS", "${project.hasProperty("sendAnalytics")}")
+        }
         release {
+            buildConfigField("boolean", "SEND_ANALYTICS", "true")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -49,6 +58,11 @@ android {
             assets.srcDirs(files("$projectDir/schemas"))
         }
     }
+}
+
+// google-services.json is git-ignored. Without it the app still builds; it just sends no analytics.
+googleServices {
+    missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN
 }
 
 ksp {

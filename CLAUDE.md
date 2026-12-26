@@ -48,8 +48,9 @@ unit tests and build the app automatically (`.github/workflows/tests.yml`), but 
 - **Bundled state data:** bump `data_version` in `app/src/main/assets/regions/us_states.json` when its
   content changes. The copy at the repo root should stay identical.
 - **At most one trip is active.** Change trip status only through `TripRepository`.
-- **Privacy:** never put player names, trip names, or cities in analytics events. Don't add a new way for
-  data to leave the device without a spec.
+- **Privacy:** children use this app. Never put player names, trip names, or cities in analytics events,
+  and add nothing for advertising. Don't add a new way for data to leave the device without a spec. If
+  `PrivacyManifestTest` fails, find what added the permission; don't just add it to the list.
 - **Strings** go in `res/values/strings.xml`; ViewModels expose typed errors, not display text.
 - **Structure:** put logic in `domain/` as pure Kotlin where possible, and wrap Android services in a
   small interface with a fake. Dependencies are wired by hand in `di/AppContainer.kt`; don't add Hilt.

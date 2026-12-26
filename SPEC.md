@@ -2,7 +2,7 @@
 
 **Project:** License Plate Quest (launcher label "LP Quest")
 **Platform:** Android (native, Kotlin + Jetpack Compose)
-**Document version:** 1.30
+**Document version:** 1.31
 **Status:** MVP shipped; in active post-MVP iteration, not yet released on the Play Store
 
 This document describes how the app behaves **now**. Change it in the same commit as the behavior it
@@ -37,8 +37,8 @@ state trivia, and others) without rework.
 - **Device user:** Typically a passenger (not the driver). Designed for one-handed use in a moving vehicle.
 - **Usability target:** Approachable for ages 7+ with light parental help, with state facts at a
   suitable reading level.
-- **Store audience:** Listed for teens and adults, **not** as a child-directed app. The analytics
-  design depends on this (see `ANALYTICS.md` and the open question in §11).
+- **Store audience:** Families, including children of all ages. This limits what analytics may collect
+  (§9 and `ANALYTICS.md`).
 
 ---
 
@@ -68,7 +68,7 @@ state trivia, and others) without rework.
 **App-wide**
 - Player roster with colors
 - First-run onboarding wizard
-- Settings: theme, vibration, sound, trip reminders, usage data, home location, backup
+- Settings: theme, vibration, sound, trip reminders, app usage sharing, home location, backup
 - Home-screen widget
 - Backup export and import to a file
 
@@ -329,7 +329,8 @@ the system share sheet. The recap line and journey are not in the image.
 ### Settings
 
 - **Theme:** system default, light, or dark; applies immediately.
-- **Vibration**, **Sound**, **Trip reminders**, **Anonymous usage data:** toggles, all on by default.
+- **Vibration**, **Sound**, **Trip reminders**, **Share app usage:** toggles, all on by default.
+  Share app usage is explained for parents and turns all analytics off (§9).
   Turning on Trip reminders asks for notification permission, and stays off if it is declined.
 - **Home location:** a city and state that pre-fill the start of a new trip. Can be cleared.
 - **Backup** (below) and **Restart setup wizard**.
@@ -512,10 +513,13 @@ changes**, or existing installs won't pick it up.
   - The user shares an image or badge, or exports a backup.
   - Stop cities and states are passed to Android's geocoder to place route pins. It may use the network,
     depending on the device; when it is unavailable, pins fall back to state centers.
-  - Usage analytics, through Firebase Analytics, when enabled. **Not currently active**; see §11.
+  - Usage analytics, through Firebase Analytics, while **Share app usage** is on.
 - Analytics are on by default, with an opt-out in Settings that stops both the app's own events and
-  Firebase's automatic ones. Events must never include player names, trip names, or cities. Rules and
-  the event catalog are in `ANALYTICS.md`.
+  Firebase's automatic ones. Nothing is collected before that setting has been read. Events must never
+  include player names, trip names, or cities. Rules and the event catalog are in `ANALYTICS.md`.
+- **Nothing for advertising.** The app requests no advertising ID, ad attribution, or install referrer
+  permission, and Firebase's advertising features are off. `PrivacyManifestTest` checks both.
+- Debug builds, and builds made without `google-services.json`, send nothing.
 
 ### Testing & development approach
 
@@ -564,19 +568,19 @@ that passes it, then cleanup. `TESTING.md` has the layers, patterns, and command
 
 ### Open questions
 
-- **Audience.** §2 targets ages 7+, while the store listing and analytics assume a teen and adult app.
-  Google Play's Families rules may apply if children are part of the audience. Settle this before
-  release.
+Settle these before releasing with analytics on:
+
+- **Google's terms.** Whether Google's Analytics terms allow use in an app whose audience includes
+  children. If not, switch provider; only `FirebaseAnalyticsClient` would change.
+- **Target ages.** Analytics assumes the store listing covers children and adults. Google Play is stricter
+  about libraries in apps meant only for children.
+- **Countries.** Analytics assumes a U.S.-only release. Others, especially in Europe, may need consent
+  before anything is collected.
 
 ### Known gaps
 
 Places where the code falls short of this spec, found by reading the code on 2026-12-22. Remove each
 one when it is fixed.
 
-- **Analytics send nothing.** The Google Services plugin is no longer applied in `app/build.gradle.kts`;
-  it was dropped in merge `f113265`. Without it Firebase isn't configured, and the analytics client does
-  nothing.
-- **Analytics events missing.** These are in the `ANALYTICS.md` catalog but never sent: `tap_trip_row`,
-  `tap_state`, `tap_overflow_menu`, `tap_end_trip`, `tap_achievement`, `trip_completed`, `fifty_reached`.
 - **Some text is hard-coded** rather than in `strings.xml`, including the widget and the "Press back
   again to exit" toast.

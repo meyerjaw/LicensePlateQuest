@@ -235,7 +235,7 @@ fun SettingsScreen(
                 )
             }
 
-            // Anonymous usage analytics (opt-out). Gates all analytics events when off.
+            // Usage analytics (opt-out). Gates all analytics events when off.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

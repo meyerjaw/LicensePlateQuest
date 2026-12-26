@@ -30,8 +30,7 @@ class SettingsRepository(context: Context) {
     private val _tripRemindersEnabled = MutableStateFlow(prefs.getBoolean(KEY_TRIP_REMINDERS, true))
     val tripRemindersEnabled: StateFlow<Boolean> = _tripRemindersEnabled.asStateFlow()
 
-    // Anonymous usage analytics. Default on for the teen/adult audience (disclosed in the privacy
-    // policy + Data Safety form); the Settings toggle lets users opt out, which gates all events.
+    // Usage analytics (ANALYTICS.md). On by default; the Settings toggle turns off all events.
     private val _analyticsEnabled = MutableStateFlow(prefs.getBoolean(KEY_ANALYTICS, true))
     val analyticsEnabled: StateFlow<Boolean> = _analyticsEnabled.asStateFlow()
 

@@ -24,6 +24,9 @@ class LicensePlateQuestApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        // Firebase collects nothing until this call (see the manifest). It runs before any screen
+        // opens, so the first events aren't lost when the setting is on.
+        container.applyAnalyticsConsent(container.settingsRepository.analyticsEnabled.value)
         applicationScope.launch {
             container.regionSeeder.seedIfNeeded()
             reconcileTripReminders()
