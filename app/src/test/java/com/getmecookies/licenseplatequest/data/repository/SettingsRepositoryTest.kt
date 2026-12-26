@@ -35,18 +35,15 @@ class SettingsRepositoryTest {
         assertTrue(repo.hapticsEnabled.value)
         assertTrue(repo.soundEnabled.value)
         assertTrue(repo.tripRemindersEnabled.value)
+        assertTrue(repo.analyticsEnabled.value)
         assertNull(repo.home.value)
     }
 
     @Test
-    fun removedAnalyticsPreference_isClearedOnUpdate() {
-        val prefs = context.getSharedPreferences("settings_prefs", Context.MODE_PRIVATE)
-        prefs.edit().putBoolean("analytics_enabled", true).putBoolean("sound_enabled", false).commit()
-
-        val updated = SettingsRepository(context)
-
-        assertFalse(prefs.contains("analytics_enabled"))
-        assertFalse(updated.soundEnabled.value) // other settings are kept
+    fun analytics_persistsAcrossInstances() {
+        repo.setAnalyticsEnabled(false)
+        assertFalse(repo.analyticsEnabled.value)
+        assertFalse(SettingsRepository(context).analyticsEnabled.value)
     }
 
     @Test

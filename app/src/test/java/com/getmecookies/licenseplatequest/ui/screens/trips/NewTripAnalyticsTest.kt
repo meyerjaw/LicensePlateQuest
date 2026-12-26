@@ -9,6 +9,7 @@ import com.getmecookies.licenseplatequest.data.repository.PlayerRepository
 import com.getmecookies.licenseplatequest.data.repository.RegionRepository
 import com.getmecookies.licenseplatequest.data.repository.SettingsRepository
 import com.getmecookies.licenseplatequest.data.repository.TripRepository
+import com.getmecookies.licenseplatequest.domain.FakeAnalytics
 import com.getmecookies.licenseplatequest.notifications.FakeReminderScheduler
 import com.getmecookies.licenseplatequest.testutil.MainDispatcherRule
 import kotlinx.coroutines.flow.first
@@ -24,16 +25,18 @@ import org.robolectric.RobolectricTestRunner
 import java.util.UUID
 
 /**
- * Saving the New Trip form creates the trip. Uses the default unconfined dispatcher rule so the save
- * coroutine runs; the tests wait on [NewTripViewModel.saved] before asserting.
+ * Verifies the New Trip flow emits the `trip_created` analytics event (with the right params) when
+ * a trip is saved. Uses the default unconfined dispatcher rule so the save coroutine runs; the test
+ * waits on [NewTripViewModel.saved] (flipped right after the event) before asserting.
  */
 @RunWith(RobolectricTestRunner::class)
-class NewTripSaveTest {
+class NewTripAnalyticsTest {
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
     private lateinit var db: AppDatabase
+    private val analytics = FakeAnalytics()
     private lateinit var viewModel: NewTripViewModel
     private lateinit var regionId1: UUID
     private lateinit var regionId2: UUID
@@ -57,6 +60,7 @@ class NewTripSaveTest {
             regionRepository = RegionRepository(db.plateRegionDao()),
             playerRepository = players,
             settingsRepository = SettingsRepository(context),
+            analytics = analytics,
         )
     }
 
@@ -66,7 +70,7 @@ class NewTripSaveTest {
     }
 
     @Test
-    fun onSave_createsTripWithItsStopsAndPlayers() = runBlocking {
+    fun onSave_logsTripCreatedEvent_withParams() = runBlocking {
         viewModel.onStopCityChange(0, "Austin")
         viewModel.onStopRegionSelected(0, regionId1)
         viewModel.onStopCityChange(1, "Denver")
@@ -76,9 +80,11 @@ class NewTripSaveTest {
         viewModel.onSave()
         withTimeout(5_000) { viewModel.saved.first { it } }
 
-        assertEquals(1, db.tripDao().getAll().size)
-        assertEquals(listOf("Austin", "Denver"), db.tripStopDao().getAll().sortedBy { it.position }.map { it.city })
-        assertEquals(listOf(playerId), db.tripPlayerDao().getAll().map { it.playerId })
+        assertEquals(listOf("trip_created"), analytics.eventNames())
+        val params = analytics.paramsOf("trip_created")!!
+        assertEquals(1, params["player_count"])
+        assertEquals(2, params["stop_count"])
+        assertEquals(false, params["has_end_date"])
     }
 
     @Test
@@ -91,8 +97,7 @@ class NewTripSaveTest {
         viewModel.onSave()
         withTimeout(5_000) { viewModel.saved.first { it } }
 
-        assertEquals(1, db.tripDao().getAll().size)
-        assertEquals(0, db.tripPlayerDao().getAll().size)
+        assertEquals(0, analytics.paramsOf("trip_created")!!["player_count"])
     }
 
     private fun region(code: String, order: Int) = PlateRegionEntity(

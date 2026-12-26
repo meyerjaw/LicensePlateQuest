@@ -13,7 +13,7 @@ build/
 # Local config (machine-specific; never commit)
 local.properties
 
-# Firebase config: no longer used, but old checkouts may still have a copy
+# Firebase config (project identifiers — keep out of the public repo)
 google-services.json
 **/google-services.json
 

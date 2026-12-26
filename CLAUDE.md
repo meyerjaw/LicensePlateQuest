@@ -12,6 +12,7 @@ all 50 U.S. states. Single device, no accounts, no backend.
 | `BACKLOG.md` | Ideas that are still open. Not requirements. |
 | `CHANGELOG.md` | History. Entries may be superseded; never implement from it. |
 | `TESTING.md` | Test layers, patterns, and fakes |
+| `ANALYTICS.md` | Event catalog and privacy rules |
 | `HANDOVER.md` | Machine setup and toolchain notes |
 
 If the code and `SPEC.md` disagree, say so and ask which is right. Don't silently change either one.
@@ -47,9 +48,8 @@ unit tests and build the app automatically (`.github/workflows/tests.yml`), but 
 - **Bundled state data:** bump `data_version` in `app/src/main/assets/regions/us_states.json` when its
   content changes. The copy at the repo root should stay identical.
 - **At most one trip is active.** Change trip status only through `TripRepository`.
-- **Privacy:** children use this app. Don't add analytics, ads, crash reporting, internet access, or any
-  other way for data to leave the device without a spec. If `PermissionsTest` fails, find what added the
-  permission; don't just add it to the list.
+- **Privacy:** never put player names, trip names, or cities in analytics events. Don't add a new way for
+  data to leave the device without a spec.
 - **Strings** go in `res/values/strings.xml`; ViewModels expose typed errors, not display text.
 - **Structure:** put logic in `domain/` as pure Kotlin where possible, and wrap Android services in a
   small interface with a fake. Dependencies are wired by hand in `di/AppContainer.kt`; don't add Hilt.

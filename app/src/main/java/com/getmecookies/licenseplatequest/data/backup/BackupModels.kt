@@ -145,6 +145,7 @@ data class SettingsBackup(
     val hapticsEnabled: Boolean? = null,
     val soundEnabled: Boolean? = null,
     val tripRemindersEnabled: Boolean? = null,
+    val analyticsEnabled: Boolean? = null,
     val homeRegionId: String? = null,
     val homeCity: String? = null,
 )

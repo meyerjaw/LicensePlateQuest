@@ -8,6 +8,8 @@ import com.getmecookies.licenseplatequest.data.backup.BackupRepository
 import com.getmecookies.licenseplatequest.data.repository.RegionRepository
 import com.getmecookies.licenseplatequest.data.repository.SettingsRepository
 import com.getmecookies.licenseplatequest.data.seed.SampleDataSeeder
+import com.getmecookies.licenseplatequest.domain.Analytics
+import com.getmecookies.licenseplatequest.domain.NoOpAnalytics
 import com.getmecookies.licenseplatequest.domain.UiPreferences
 import com.getmecookies.licenseplatequest.domain.model.HomeLocation
 import com.getmecookies.licenseplatequest.domain.model.RegionOption
@@ -39,12 +41,14 @@ class SettingsViewModel(
     private val sampleDataSeeder: SampleDataSeeder,
     private val uiPreferences: UiPreferences,
     private val backupRepository: BackupRepository,
+    private val analytics: Analytics = NoOpAnalytics,
 ) : ViewModel() {
 
     val themeMode: StateFlow<ThemeMode> = settingsRepository.themeMode
     val hapticsEnabled: StateFlow<Boolean> = settingsRepository.hapticsEnabled
     val soundEnabled: StateFlow<Boolean> = settingsRepository.soundEnabled
     val tripRemindersEnabled: StateFlow<Boolean> = settingsRepository.tripRemindersEnabled
+    val analyticsEnabled: StateFlow<Boolean> = settingsRepository.analyticsEnabled
     val home: StateFlow<HomeLocation?> = settingsRepository.home
 
     val regionOptions: StateFlow<List<RegionOption>> =
@@ -56,18 +60,33 @@ class SettingsViewModel(
 
     fun onThemeModeSelected(mode: ThemeMode) {
         settingsRepository.setThemeMode(mode)
+        logSettingChanged("theme", mode.name.lowercase())
     }
 
     fun onHapticsToggled(enabled: Boolean) {
         settingsRepository.setHapticsEnabled(enabled)
+        logSettingChanged("haptics", enabled)
     }
 
     fun onSoundToggled(enabled: Boolean) {
         settingsRepository.setSoundEnabled(enabled)
+        logSettingChanged("sound", enabled)
     }
 
     fun onTripRemindersToggled(enabled: Boolean) {
         settingsRepository.setTripRemindersEnabled(enabled)
+        logSettingChanged("trip_reminders", enabled)
+    }
+
+    fun onAnalyticsToggled(enabled: Boolean) {
+        settingsRepository.setAnalyticsEnabled(enabled)
+        // Note: turning analytics off is gated out by ConsentGatedAnalytics (the flag is already
+        // false by the time we log), so only opt-ins are recorded — by design.
+        logSettingChanged("analytics", enabled)
+    }
+
+    private fun logSettingChanged(key: String, value: Any) {
+        analytics.event("setting_changed", mapOf("key" to key, "value" to value))
     }
 
     fun onEditHome() {

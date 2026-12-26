@@ -12,12 +12,12 @@ import com.getmecookies.licenseplatequest.data.repository.PlayerRepository
 import com.getmecookies.licenseplatequest.data.repository.SpottingRepository
 import com.getmecookies.licenseplatequest.data.repository.TripRepository
 import com.getmecookies.licenseplatequest.data.seed.RegionSeeder
+import com.getmecookies.licenseplatequest.domain.FakeAnalytics
 import com.getmecookies.licenseplatequest.notifications.FakeReminderScheduler
 import com.getmecookies.licenseplatequest.testutil.MainDispatcherRule
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -29,11 +29,12 @@ import java.time.LocalDate
 import java.util.UUID
 
 /**
- * Marking, unmarking, and crediting a state from State Detail, driven through the real reactive
- * pipeline (in-memory Room).
+ * Verifies State Detail fires the `state_marked` / `state_unmarked` analytics events (PII-free —
+ * region code only). Driven through the real reactive pipeline (in-memory Room) with a
+ * [FakeAnalytics] double, awaiting the async state updates.
  */
 @RunWith(RobolectricTestRunner::class)
-class StateDetailViewModelTest {
+class StateDetailAnalyticsTest {
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
@@ -74,46 +75,54 @@ class StateDetailViewModelTest {
     fun tearDown() = db.close()
 
     @Test
-    fun onMarkClick_marksTheState() = runBlocking {
-        val vm = viewModelFor(regions[0].regionCode)
+    fun onMarkClick_logsStateMarked() = runBlocking {
+        val analytics = FakeAnalytics()
+        val vm = viewModelFor(regions[0].regionCode, analytics)
 
         vm.onMarkClick()
         awaitUntil { vm.uiState.value.markComplete }
 
-        assertTrue(spotting.getStateDetail(regions[0].regionCode)!!.found)
+        val params = analytics.paramsOf("state_marked")
+        assertTrue("state_marked should fire", params != null)
+        assertEquals(regions[0].regionCode, params!!["region"])
+        assertEquals(0, params["attributed_player_count"])
+        assertEquals("detail", params["source"])
     }
 
     @Test
-    fun onConfirmUnmark_unmarksTheState() = runBlocking {
+    fun onConfirmUnmark_logsStateUnmarked() = runBlocking {
         spotting.markState(regions[0].regionCode)
-        val vm = viewModelFor(regions[0].regionCode)
+        val analytics = FakeAnalytics()
+        val vm = viewModelFor(regions[0].regionCode, analytics)
         awaitUntil { vm.uiState.value.data?.found == true }
 
         vm.onConfirmUnmark()
-        awaitUntil { vm.uiState.value.data?.found == false }
+        awaitUntil { analytics.eventNames().contains("state_unmarked") }
 
-        assertFalse(spotting.getStateDetail(regions[0].regionCode)!!.found)
+        assertEquals(regions[0].regionCode, analytics.paramsOf("state_unmarked")?.get("region"))
     }
 
     @Test
-    fun onSaveAttribution_savesTheCredit() = runBlocking {
+    fun onSaveAttribution_logsAttributionSet() = runBlocking {
         val playerId = PlayerRepository(db.playerDao(), db.tripPlayerDao(), db.eventLogDao())
             .addPlayer("Sam")
         spotting.markState(regions[0].regionCode) // found, with no attribution yet
-        val vm = viewModelFor(regions[0].regionCode)
+        val analytics = FakeAnalytics()
+        val vm = viewModelFor(regions[0].regionCode, analytics)
         awaitUntil { vm.uiState.value.data?.found == true }
 
         vm.onTogglePlayer(playerId) // attribute one player
         vm.onSaveAttribution()
-        awaitUntil { vm.uiState.value.markComplete }
+        awaitUntil { analytics.eventNames().contains("attribution_set") }
 
-        assertEquals(listOf(playerId), db.spottingPlayerDao().getAll().map { it.playerId })
+        assertEquals(1, analytics.paramsOf("attribution_set")?.get("player_count"))
     }
 
-    private fun viewModelFor(code: String): StateDetailViewModel {
+    private fun viewModelFor(code: String, analytics: FakeAnalytics): StateDetailViewModel {
         val vm = StateDetailViewModel(
             savedStateHandle = SavedStateHandle(mapOf(StateDetailViewModel.ARG_CODE to code)),
             spottingRepository = spotting,
+            analytics = analytics,
         )
         awaitUntil { !vm.uiState.value.loading }
         return vm

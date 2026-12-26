@@ -46,6 +46,7 @@ object AppViewModelProvider {
                 celebrationTracker = lpqApp().container.celebrationTracker,
                 uiPreferences = lpqApp().container.uiPreferences,
                 settingsRepository = lpqApp().container.settingsRepository,
+                analytics = lpqApp().container.analytics,
             )
         }
         initializer {
@@ -77,12 +78,14 @@ object AppViewModelProvider {
                 regionRepository = lpqApp().container.regionRepository,
                 playerRepository = lpqApp().container.playerRepository,
                 settingsRepository = lpqApp().container.settingsRepository,
+                analytics = lpqApp().container.analytics,
             )
         }
         initializer {
             StateDetailViewModel(
                 savedStateHandle = createSavedStateHandle(),
                 spottingRepository = lpqApp().container.spottingRepository,
+                analytics = lpqApp().container.analytics,
             )
         }
         initializer {
@@ -100,6 +103,7 @@ object AppViewModelProvider {
                 sampleDataSeeder = lpqApp().container.sampleDataSeeder,
                 uiPreferences = lpqApp().container.uiPreferences,
                 backupRepository = lpqApp().container.backupRepository,
+                analytics = lpqApp().container.analytics,
             )
         }
         initializer {
@@ -109,6 +113,7 @@ object AppViewModelProvider {
                 playerRepository = lpqApp().container.playerRepository,
                 tripRepository = lpqApp().container.tripRepository,
                 regionRepository = lpqApp().container.regionRepository,
+                analytics = lpqApp().container.analytics,
             )
         }
     }

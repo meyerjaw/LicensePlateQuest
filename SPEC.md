@@ -2,12 +2,13 @@
 
 **Project:** License Plate Quest (launcher label "LP Quest")
 **Platform:** Android (native, Kotlin + Jetpack Compose)
-**Document version:** 1.31
+**Document version:** 1.30
 **Status:** MVP shipped; in active post-MVP iteration, not yet released on the Play Store
 
 This document describes how the app behaves **now**. Change it in the same commit as the behavior it
-describes. History lives in `CHANGELOG.md`, unscheduled ideas in `BACKLOG.md`, and test mechanics
-in `TESTING.md`. Code comments cite section numbers here ("SPEC §6"), so do not renumber sections.
+describes. History lives in `CHANGELOG.md`, unscheduled ideas in `BACKLOG.md`, test mechanics in
+`TESTING.md`, and the analytics event catalog in `ANALYTICS.md`. Code comments cite section numbers
+here ("SPEC §6"), so do not renumber sections.
 
 ---
 
@@ -36,8 +37,8 @@ state trivia, and others) without rework.
 - **Device user:** Typically a passenger (not the driver). Designed for one-handed use in a moving vehicle.
 - **Usability target:** Approachable for ages 7+ with light parental help, with state facts at a
   suitable reading level.
-- **Store audience:** Families, including children of all ages. The app therefore has no ads, no
-  analytics, and no advertising identifiers (§9).
+- **Store audience:** Listed for teens and adults, **not** as a child-directed app. The analytics
+  design depends on this (see `ANALYTICS.md` and the open question in §11).
 
 ---
 
@@ -67,7 +68,7 @@ state trivia, and others) without rework.
 **App-wide**
 - Player roster with colors
 - First-run onboarding wizard
-- Settings: theme, vibration, sound, trip reminders, home location, backup
+- Settings: theme, vibration, sound, trip reminders, usage data, home location, backup
 - Home-screen widget
 - Backup export and import to a file
 
@@ -328,7 +329,7 @@ the system share sheet. The recap line and journey are not in the image.
 ### Settings
 
 - **Theme:** system default, light, or dark; applies immediately.
-- **Vibration**, **Sound**, **Trip reminders:** toggles, all on by default.
+- **Vibration**, **Sound**, **Trip reminders**, **Anonymous usage data:** toggles, all on by default.
   Turning on Trip reminders asks for notification permission, and stays off if it is declined.
 - **Home location:** a city and state that pre-fill the start of a new trip. Can be cleared.
 - **Backup** (below) and **Restart setup wizard**.
@@ -421,7 +422,7 @@ IDs are UUIDs, except `Achievement`, which uses its catalog ID. Timestamps are U
 **Achievement** — earned badges only
 - `id` (from the catalog), `earned_at`
 
-**EventLog** — local, append-only history; leaves the device only in an exported backup
+**EventLog** — local, append-only history, separate from analytics
 - `id`, `event_type`, `payload` (JSON), `timestamp`
 - Types: `trip_started`, `trip_ended`, `trip_deleted`, `state_found`, `state_unmarked`, `player_added`,
   `player_deleted`
@@ -500,7 +501,7 @@ changes**, or existing installs won't pick it up.
 - Business rules live in repositories or in pure functions and types under `domain/`.
 - Manual dependency injection through `AppContainer`; no DI framework.
 - System dependencies sit behind small interfaces so tests can replace them: `ReminderScheduler`,
-  `CelebrationSounds`, `CityLocator`.
+  `CelebrationSounds`, `CityLocator`, `Analytics`.
 - Bundled reference data is kept strictly separate from user data.
 
 ### Data and privacy
@@ -511,9 +512,10 @@ changes**, or existing installs won't pick it up.
   - The user shares an image or badge, or exports a backup.
   - Stop cities and states are passed to Android's geocoder to place route pins. It may use the network,
     depending on the device; when it is unavailable, pins fall back to state centers.
-- **No analytics, ads, or crash-reporting libraries**, because children use the app.
-- **No internet or advertising permissions.** `PermissionsTest` lists every permission the built app may
-  request, so a library that adds one fails the automatic checks.
+  - Usage analytics, through Firebase Analytics, when enabled. **Not currently active**; see §11.
+- Analytics are on by default, with an opt-out in Settings that stops both the app's own events and
+  Firebase's automatic ones. Events must never include player names, trip names, or cities. Rules and
+  the event catalog are in `ANALYTICS.md`.
 
 ### Testing & development approach
 
@@ -562,12 +564,19 @@ that passes it, then cleanup. `TESTING.md` has the layers, patterns, and command
 
 ### Open questions
 
-None at the moment.
+- **Audience.** §2 targets ages 7+, while the store listing and analytics assume a teen and adult app.
+  Google Play's Families rules may apply if children are part of the audience. Settle this before
+  release.
 
 ### Known gaps
 
 Places where the code falls short of this spec, found by reading the code on 2026-12-22. Remove each
 one when it is fixed.
 
+- **Analytics send nothing.** The Google Services plugin is no longer applied in `app/build.gradle.kts`;
+  it was dropped in merge `f113265`. Without it Firebase isn't configured, and the analytics client does
+  nothing.
+- **Analytics events missing.** These are in the `ANALYTICS.md` catalog but never sent: `tap_trip_row`,
+  `tap_state`, `tap_overflow_menu`, `tap_end_trip`, `tap_achievement`, `trip_completed`, `fifty_reached`.
 - **Some text is hard-coded** rather than in `strings.xml`, including the widget and the "Press back
   again to exit" toast.

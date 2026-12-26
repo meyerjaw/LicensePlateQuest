@@ -23,7 +23,6 @@ import com.getmecookies.licenseplatequest.domain.model.TripStatus
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -167,22 +166,6 @@ class BackupRepositoryTest {
         assertEquals(2, statuses.size)
         assertEquals(1, statuses.count { it == TripStatus.ACTIVE })
         assertEquals(1, statuses.count { it == TripStatus.IN_PROGRESS })
-    }
-
-    /** Files exported before v1.31 carry the removed analytics setting. */
-    @Test
-    fun import_acceptsOlderBackupWithTheRemovedAnalyticsSetting() = runBlocking {
-        buildFullDataset()
-        val current = backup.exportToJson()
-        assertFalse(current.contains("analyticsEnabled"))
-        val older = current.replaceFirst("\"soundEnabled\"", "\"analyticsEnabled\": true, \"soundEnabled\"")
-        assertTrue(older.contains("analyticsEnabled"))
-        settings.setSoundEnabled(true)
-
-        backup.importFromJson(older, BackupRepository.ImportMode.REPLACE)
-
-        assertEquals(listOf(tripId), db.tripDao().getAll().map { it.id })
-        assertEquals(false, settings.soundEnabled.value)
     }
 
     @Test

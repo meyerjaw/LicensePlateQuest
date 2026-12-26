@@ -13,25 +13,27 @@ import com.getmecookies.licenseplatequest.data.repository.SpottingRepository
 import com.getmecookies.licenseplatequest.data.repository.TripRepository
 import com.getmecookies.licenseplatequest.data.seed.RegionSeeder
 import com.getmecookies.licenseplatequest.data.seed.SampleDataSeeder
+import com.getmecookies.licenseplatequest.domain.FakeAnalytics
 import com.getmecookies.licenseplatequest.domain.UiPreferences
 import com.getmecookies.licenseplatequest.domain.model.ThemeMode
 import com.getmecookies.licenseplatequest.notifications.FakeReminderScheduler
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Verifies the Settings toggles update the stored settings. Construction uses an in-memory Room DB;
- * only the toggle paths are exercised.
+ * Verifies the Settings toggles fire `setting_changed` analytics events (key + new value), using a
+ * [FakeAnalytics] double. Construction uses an in-memory Room DB; only the toggle paths are exercised.
  */
 @RunWith(RobolectricTestRunner::class)
 class SettingsViewModelTest {
 
     private lateinit var db: AppDatabase
-    private lateinit var settings: SettingsRepository
+    private lateinit var analytics: FakeAnalytics
     private lateinit var viewModel: SettingsViewModel
 
     @Before
@@ -50,13 +52,15 @@ class SettingsViewModelTest {
             achievementRepository = AchievementRepository(db, regionRepository),
             regionSeeder = RegionSeeder(context, db.plateRegionDao(), db.gameTypeDao()),
         )
-        settings = SettingsRepository(context)
+        analytics = FakeAnalytics()
+        val settingsRepository = SettingsRepository(context)
         viewModel = SettingsViewModel(
-            settingsRepository = settings,
+            settingsRepository = settingsRepository,
             regionRepository = regionRepository,
             sampleDataSeeder = sampleDataSeeder,
             uiPreferences = UiPreferences(context),
-            backupRepository = BackupRepository(db, settings),
+            backupRepository = BackupRepository(db, settingsRepository),
+            analytics = analytics,
         )
     }
 
@@ -64,14 +68,30 @@ class SettingsViewModelTest {
     fun tearDown() = db.close()
 
     @Test
-    fun onSoundToggled_updatesTheSetting() {
+    fun onSoundToggled_logsSettingChanged() {
         viewModel.onSoundToggled(false)
-        assertEquals(false, settings.soundEnabled.value)
+
+        val params = analytics.paramsOf("setting_changed")
+        assertTrue("setting_changed should fire", params != null)
+        assertEquals("sound", params!!["key"])
+        assertEquals(false, params["value"])
     }
 
     @Test
-    fun onThemeModeSelected_updatesTheSetting() {
+    fun onThemeModeSelected_logsThemeKeyWithLowercasedValue() {
         viewModel.onThemeModeSelected(ThemeMode.DARK)
-        assertEquals(ThemeMode.DARK, settings.themeMode.value)
+
+        val params = analytics.paramsOf("setting_changed")
+        assertEquals("theme", params?.get("key"))
+        assertEquals("dark", params?.get("value"))
+    }
+
+    @Test
+    fun onAnalyticsToggled_logsAnalyticsOptIn() {
+        viewModel.onAnalyticsToggled(true)
+
+        val params = analytics.paramsOf("setting_changed")
+        assertEquals("analytics", params?.get("key"))
+        assertEquals(true, params?.get("value"))
     }
 }

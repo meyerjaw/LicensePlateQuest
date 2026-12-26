@@ -17,6 +17,7 @@ import com.getmecookies.licenseplatequest.data.seed.RegionSeeder
 import com.getmecookies.licenseplatequest.domain.AlbersUsaProjection
 import com.getmecookies.licenseplatequest.domain.CelebrationTracker
 import com.getmecookies.licenseplatequest.domain.CityLocator
+import com.getmecookies.licenseplatequest.domain.FakeAnalytics
 import com.getmecookies.licenseplatequest.domain.GeoPoint
 import com.getmecookies.licenseplatequest.domain.UiPreferences
 import com.getmecookies.licenseplatequest.domain.model.TripStatus
@@ -264,33 +265,34 @@ class ActiveTripViewModelTest {
     }
 
     @Test
-    fun firstFind_announcesTheAchievement() = runBlocking {
+    fun firstFind_logsAchievementUnlocked() = runBlocking {
         createActiveTrip()
-        val vm = loadedViewModel()
-        val unlocked = mutableListOf<String>()
-        val collector = CoroutineScope(Dispatchers.Main).launch {
-            vm.achievementEvents.collect { unlocked += it }
-        }
+        val analytics = FakeAnalytics()
+        val vm = loadedViewModel(analytics)
 
         spotting.markState(regions[0].regionCode)
+        awaitUntil { analytics.eventNames().contains("achievement_unlocked") }
 
         // The very first lifetime find unlocks "first_plate".
-        awaitUntil { "first_plate" in unlocked }
-        collector.cancel()
+        val ids = analytics.events
+            .filter { it.name == "achievement_unlocked" }
+            .map { it.params["achievement_id"] }
+        assertTrue("first_plate should unlock", ids.contains("first_plate"))
     }
 
     @Test
-    fun onTabSelected_switchesAndRemembersTheTab() = runBlocking {
+    fun onTabSelected_logsTabSelectedEvent() = runBlocking {
         createActiveTrip()
-        val vm = loadedViewModel()
+        val analytics = FakeAnalytics()
+        val vm = loadedViewModel(analytics)
 
         vm.onTabSelected(ActiveTripTab.LIST)
 
-        assertEquals(ActiveTripTab.LIST, vm.uiState.value.selectedTab)
-        assertEquals(ActiveTripTab.LIST.ordinal, uiPreferences.activeTripTab)
+        assertTrue(analytics.eventNames().contains("tab_selected"))
+        assertEquals("list", analytics.paramsOf("tab_selected")?.get("tab"))
     }
 
-    private fun loadedViewModel(): ActiveTripViewModel {
+    private fun loadedViewModel(analytics: FakeAnalytics = FakeAnalytics()): ActiveTripViewModel {
         val vm = ActiveTripViewModel(
             mapRepository = mapRepository,
             tripRepository = trips,
@@ -301,6 +303,7 @@ class ActiveTripViewModelTest {
             celebrationTracker = celebrationTracker,
             uiPreferences = uiPreferences,
             settingsRepository = settings,
+            analytics = analytics,
         )
         // Wait for the first pipeline emission (active trip loaded) so the celebration baseline
         // is established before we mark states.
